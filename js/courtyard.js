@@ -21,7 +21,6 @@ function makePottedCactus(mTerracotta, mCactus, mFlower) {
   trunk.castShadow = true;
   g.add(trunk);
 
-  // Classic curved cactus side arms!
   for (const [sx, armY, armH] of [[-1, 1.10, 0.42], [1, 1.32, 0.34]]) {
     const elbow = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.24, 6, 8), mCactus);
     elbow.rotation.z = Math.PI * 0.5;
@@ -33,7 +32,6 @@ function makePottedCactus(mTerracotta, mCactus, mFlower) {
     g.add(tip);
   }
 
-  // Bright Fiesta Pink Cactus Blossom on top!
   const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), mFlower);
   bloom.scale.set(1.2, 0.72, 1.2);
   bloom.position.y = 1.98;
@@ -65,12 +63,46 @@ function makeFiestaGuitar(mWood, mWoodDark, mGold) {
   return g;
 }
 
+// Warm Glowing Mexican Farolito Paper Lantern + Soft Golden Ground Pool!
+function makeFarolito(tex, mWoodDark) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.10, 0.50), mWoodDark);
+  base.position.y = 0.05;
+  g.add(base);
+  const paper = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.64, 0.42),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.55, 1.18, 0.62) })
+  );
+  paper.position.y = 0.40;
+  g.add(paper);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.22, 4), mWoodDark);
+  cap.rotation.y = Math.PI * 0.25;
+  cap.position.y = 0.82;
+  g.add(cap);
+  const pool = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.5, 2.5),
+    new THREE.MeshBasicMaterial({
+      map: tex.bulbGlow,
+      color: 0xffa638,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  pool.rotation.x = -Math.PI * 0.5;
+  pool.position.y = 0.02;
+  g.add(pool);
+  return g;
+}
+
 export function createFiestaCourtyard(scene, tex, models) {
   const root = new THREE.Group();
   scene.add(root);
 
   const mAdobe = new THREE.MeshStandardMaterial({ map: tex.adobe, roughness: 0.78 });
   const mTerracotta = new THREE.MeshStandardMaterial({ color: 0xc25432, roughness: 0.58 });
+  const mClayTile = new THREE.MeshStandardMaterial({ color: 0xb03e22, roughness: 0.46 });
   const mWood = new THREE.MeshStandardMaterial({ color: 0x7c4322, roughness: 0.52 });
   const mWoodDark = new THREE.MeshStandardMaterial({ color: 0x3b1d12, roughness: 0.56 });
   const mCobalt = new THREE.MeshStandardMaterial({ color: 0x1c4c85, roughness: 0.34, metalness: 0.12 });
@@ -79,11 +111,12 @@ export function createFiestaCourtyard(scene, tex, models) {
   const mPinkBloom = new THREE.MeshStandardMaterial({ color: 0xff4785, roughness: 0.42 });
   const mMarigold = new THREE.MeshStandardMaterial({ color: 0xff9d1c, roughness: 0.48 });
   const mSunsetArch = new THREE.MeshBasicMaterial({ map: tex.sunsetArch, color: new THREE.Color(1.06, 0.96, 0.84) });
+  const mSerape = new THREE.MeshStandardMaterial({ map: tex.serapeRug, roughness: 0.78 });
 
-  // 1. EDGE-TO-EDGE SUNLIT COURTYARD FLOOR + CIRCULAR TALAVERA PATIO ARENA!
+  // 1. EDGE-TO-EDGE COURTYARD FLOOR + CIRCULAR TALAVERA PATIO ARENA!
   const outerFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(32, 34),
-    new THREE.MeshStandardMaterial({ map: tex.outerTile, roughness: 0.62 })
+    new THREE.MeshStandardMaterial({ map: tex.outerTile, roughness: 0.60 })
   );
   outerFloor.rotation.x = -Math.PI * 0.5;
   outerFloor.position.set(0, -0.02, 0.5);
@@ -99,7 +132,6 @@ export function createFiestaCourtyard(scene, tex, models) {
   patioDisc.receiveShadow = true;
   root.add(patioDisc);
 
-  // Carved Rounded Terracotta & Cobalt Arena Curb Ring (clean physical play boundary!)
   const curb = new THREE.Mesh(new THREE.TorusGeometry(ARENA_RADIUS + 0.38, 0.22, 14, 56), mTerracotta);
   curb.rotation.x = Math.PI * 0.5;
   curb.scale.set(1, 1, 0.72);
@@ -113,12 +145,12 @@ export function createFiestaCourtyard(scene, tex, models) {
   curbAccent.position.set(0, 0.24, ROPE_ANCHOR_Z);
   root.add(curbAccent);
 
-  // 2. SUNSET TERRACOTTA ADOBE ARCHWAY WALL + 3D CLAY MISSION ROOF TILES + GOLDEN SUNSET SKY + UNOBSTRUCTED SIGNBOARD!
+  // 2. COCO-STYLE TWILIGHT SUNSET SKY + ADOBE ARCHWAY WALL + 3D CLAY MISSION ROOF TILES + SIGNBOARD!
   const skyPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(34, 14),
-    new THREE.MeshBasicMaterial({ map: tex.sunsetArch, color: new THREE.Color(0.95, 0.78, 0.62) })
+    new THREE.PlaneGeometry(34, 15),
+    new THREE.MeshBasicMaterial({ map: tex.fiestaSky })
   );
-  skyPlane.position.set(0, 7.6, -7.85);
+  skyPlane.position.set(0, 9.2, -7.85);
   root.add(skyPlane);
 
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(26, 5.8, 0.5), mAdobe);
@@ -126,8 +158,6 @@ export function createFiestaCourtyard(scene, tex, models) {
   backWall.receiveShadow = true;
   root.add(backWall);
 
-  // Sculpted 3D Clay Barrel Mission Roof Tiles crowning the Fiesta Courtyard Wall!
-  const mClayTile = new THREE.MeshStandardMaterial({ color: 0xb03e22, roughness: 0.46 });
   const roofEave = new THREE.Mesh(new THREE.BoxGeometry(22, 0.24, 1.05), mWoodDark);
   roofEave.position.set(0, 5.85, -6.92);
   root.add(roofEave);
@@ -139,12 +169,10 @@ export function createFiestaCourtyard(scene, tex, models) {
     root.add(barrel);
   }
 
-  // Terracotta coping ledge cleanly separating arches below & PIÑATA POP! signboard above!
   const ledge = new THREE.Mesh(new THREE.BoxGeometry(18, 0.28, 0.66), mTerracotta);
   ledge.position.set(0, 4.18, -7.02);
   root.add(ledge);
 
-  // 3 Glowing Sunset Fiesta Archway Alcoves (tucked strictly below y = 4.05 so zero arch tops poke behind signboard!)
   for (const ax of [-3.3, 0, 3.3]) {
     const archBack = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 2.65), mSunsetArch);
     archBack.position.set(ax, 1.48, -6.96);
@@ -162,7 +190,6 @@ export function createFiestaCourtyard(scene, tex, models) {
     }
   }
 
-  // Carved Fiesta Wood & Gold Signboard Plaque ("PIÑATA POP!") — 100% UNOBSTRUCTED in Landing, Action & Finale!
   const signPlaque = new THREE.Mesh(
     new THREE.BoxGeometry(4.05, 1.02, 0.20),
     new THREE.MeshStandardMaterial({ map: tex.signPlaque, roughness: 0.30 })
@@ -170,7 +197,6 @@ export function createFiestaCourtyard(scene, tex, models) {
   signPlaque.position.set(0, 4.92, -6.78);
   root.add(signPlaque);
 
-  // Flanking Warm Ceramic Wall Sconce Lanterns beside the PIÑATA POP! Signboard
   const sconceMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.62, 1.32, 0.82) });
   for (const sx of [-2.65, 2.65]) {
     const sc = new THREE.Group();
@@ -189,7 +215,6 @@ export function createFiestaCourtyard(scene, tex, models) {
     root.add(sc);
   }
 
-  // Overhead Cedar Pergola Crossbeams positioned cleanly ABOVE camera sightline so they frame the rope without blocking the sign!
   for (const px of [-5.1, 5.1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.36, 9.2, 0.36), mWood);
     post.position.set(px, 4.6, -6.45);
@@ -200,7 +225,7 @@ export function createFiestaCourtyard(scene, tex, models) {
   pergolaBeam.position.set(0, ROPE_ANCHOR_Y + 0.16, ROPE_ANCHOR_Z);
   root.add(pergolaBeam);
 
-  // Fluttering Rainbow Papel Picado Cutout Banner Flags!
+  // Fluttering Rainbow Papel Picado Cutout Banner Flags
   const papelFlags = [];
   for (let i = -4; i <= 4; i++) {
     const u = i / 4;
@@ -214,7 +239,7 @@ export function createFiestaCourtyard(scene, tex, models) {
     papelFlags.push({ mesh: flag, ph: i * 0.72 });
   }
 
-  // Twinkling Warm Golden HDR Edison Fiesta String Bulbs!
+  // Twinkling Warm Golden HDR Edison Fiesta String Bulbs
   const edisonBulbs = [];
   const bulbMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.44, 0.85) });
   for (let i = -7; i <= 7; i++) {
@@ -232,7 +257,8 @@ export function createFiestaCourtyard(scene, tex, models) {
     edisonBulbs.push({ mesh: b, ph: i * 0.55 });
   }
 
-  // 3. COURTYARD CORNER PROPS (100% Uncropped inside 390x844 & 360x640, ZERO Play Curb Collision!)
+  // 3. COZY FOREGROUND & CORNER SHADOWBOX DIORAMA PROPS (Eliminates Empty Bottom Tile Desert!)
+  // Back blooming cacti & leaning acoustic guitar
   const cactusL = makePottedCactus(mTerracotta, mCactus, mPinkBloom);
   cactusL.position.set(-4.05, 0, -4.65);
   cactusL.rotation.y = 0.42;
@@ -244,14 +270,38 @@ export function createFiestaCourtyard(scene, tex, models) {
   cactusR.rotation.y = -0.55;
   root.add(cactusR);
 
-  // Leaning Fiesta Acoustic Guitar on Back-Left Courtyard Corner
   const guitar = makeFiestaGuitar(mWood, mWoodDark, mGold);
   guitar.position.set(-2.95, 0, -5.85);
   guitar.rotation.set(-0.22, 0.42, 0.16);
   root.add(guitar);
 
-  // Painted Marigold Planter Pots tucked cleanly inside 390x844 framing!
-  for (const [mx, mz] of [[-3.72, 3.92], [3.72, 3.92], [3.15, -5.75]]) {
+  // Foreground Woven Mexican Serape Fiesta Rug framing the lower patio entrance!
+  const frontRug = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.85), mSerape);
+  frontRug.rotation.x = -Math.PI * 0.5;
+  frontRug.position.set(0, 0.015, 5.55);
+  frontRug.receiveShadow = true;
+  root.add(frontRug);
+
+  // Glowing Farolito Paper Lanterns + Low Adobe Balustrade Pillars flanking Foreground Walkway!
+  for (const sx of [-1, 1]) {
+    const faro = makeFarolito(tex, mWoodDark);
+    faro.position.set(sx * 3.15, 0, 5.25);
+    root.add(faro);
+
+    // Painted Fiesta Wooden Candy Crate / Marigold Display cleanly framed on both 360x640 & 390x844!
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.52, 0.68), mWood);
+    crate.position.set(sx * 3.16, 0.26, 6.22);
+    crate.rotation.y = sx * -0.26;
+    crate.castShadow = true;
+    root.add(crate);
+    const crateBand = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.12, 0.72), mCobalt);
+    crateBand.position.set(sx * 3.16, 0.41, 6.22);
+    crateBand.rotation.y = sx * -0.26;
+    root.add(crateBand);
+  }
+
+  // Painted Marigold Planter Pots + Scattered Golden Marigold Petals along the Front Walkway!
+  for (const [mx, mz] of [[-3.72, 3.88], [3.72, 3.88], [3.15, -5.75]]) {
     const pGroup = new THREE.Group();
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.30, 0.46, 14), mCobalt);
     pot.position.y = 0.23;
@@ -267,48 +317,82 @@ export function createFiestaCourtyard(scene, tex, models) {
     root.add(pGroup);
   }
 
-  // 4. DYNAMIC BRAIDED HANGING ROPE + LIVE MOVING FLOOR SHADOW + SWEET-SPOT TARGET RING!
+  // Scattered Warm Marigold Petals framing the front walkway
+  for (let i = 0; i < 20; i++) {
+    const pet = new THREE.Mesh(new THREE.CircleGeometry(0.08 + (i % 3) * 0.03, 7), i % 3 === 0 ? mPinkBloom : mMarigold);
+    pet.rotation.x = -Math.PI * 0.5;
+    const px = ((i / 19) * 2 - 1) * 3.2 + Math.sin(i * 3.1) * 0.35;
+    const pz = 4.65 + (i % 4) * 0.48;
+    pet.position.set(px, 0.022, pz);
+    root.add(pet);
+  }
+
+  // Floating Golden Sunset Fireflies / Ambient Warm Dust Motes drifting lazily across the courtyard!
+  const motes = [];
+  const moteMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.38, 0.55) });
+  for (let i = 0; i < 14; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 5), moteMat);
+    root.add(m);
+    motes.push({
+      mesh: m,
+      ang: (i / 14) * Math.PI * 2,
+      rad: 2.2 + (i % 4) * 0.9,
+      baseY: 1.6 + (i % 3) * 1.1,
+      spd: 0.22 + (i % 3) * 0.08,
+    });
+  }
+
+  // 4. DYNAMIC BRAIDED HANGING ROPE + LIVE SHADOW + HIGH-CONTRAST SWEET-SPOT TIMING RING!
   const ropeMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.042, 0.042, 1.0, 8),
+    new THREE.CylinderGeometry(0.044, 0.044, 1.0, 8),
     new THREE.MeshStandardMaterial({ color: 0xe8c47a, roughness: 0.72 })
   );
   root.add(ropeMesh);
 
   const pinataShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.1, 2.1),
+    new THREE.PlaneGeometry(2.2, 2.2),
     new THREE.MeshBasicMaterial({ map: tex.shadow, transparent: true, opacity: 0.74, depthWrite: false })
   );
   pinataShadow.rotation.x = -Math.PI * 0.5;
   pinataShadow.position.set(0, 0.025, ROPE_ANCHOR_Z);
   root.add(pinataShadow);
 
-  // High-Contrast Fiesta Gold + Adobe-Trimmed Sweet-Spot Ring beneath the swinging Piñata!
   const sweetGroup = new THREE.Group();
   const sweetOuter = new THREE.Mesh(
-    new THREE.RingGeometry(1.16, 1.44, 36),
-    new THREE.MeshBasicMaterial({ color: 0x3b1612, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.RingGeometry(1.18, 1.46, 36),
+    new THREE.MeshBasicMaterial({ color: 0x3b1612, transparent: true, opacity: 0.74, side: THREE.DoubleSide, depthWrite: false })
   );
   sweetOuter.rotation.x = -Math.PI * 0.5;
   sweetGroup.add(sweetOuter);
 
   const sweetMat = new THREE.MeshBasicMaterial({
-    color: 0xffd238,
+    color: 0xffcc29,
     transparent: true,
     opacity: 0.96,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
-  const sweetInner = new THREE.Mesh(new THREE.RingGeometry(1.22, 1.38, 36), sweetMat);
+  const sweetInner = new THREE.Mesh(new THREE.RingGeometry(1.24, 1.40, 36), sweetMat);
   sweetInner.rotation.x = -Math.PI * 0.5;
   sweetInner.position.y = 0.004;
   sweetGroup.add(sweetInner);
   sweetGroup.position.set(0, 0.032, ROPE_ANCHOR_Z);
   root.add(sweetGroup);
 
+  // Dynamic Ground Destination Chevron Ring under player's drag finger!
+  const destRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.42, 22),
+    new THREE.MeshBasicMaterial({ color: 0x1ec9b6, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+  );
+  destRing.rotation.x = -Math.PI * 0.5;
+  destRing.position.y = 0.036;
+  destRing.visible = false;
+  root.add(destRing);
+
   const _ropeTop = new THREE.Vector3(0, ROPE_ANCHOR_Y, ROPE_ANCHOR_Z);
   const _up = new THREE.Vector3(0, 1, 0);
 
-  function updateRopeAndShadow(pinataWorldPos, topOffsetY, elapsed, counterWindow = false, visible = true) {
+  function updateRopeAndShadow(pinataWorldPos, topOffsetY, elapsed, perfectWindow = false, visible = true) {
     ropeMesh.visible = visible;
     pinataShadow.visible = visible;
     sweetGroup.visible = visible;
@@ -322,18 +406,26 @@ export function createFiestaCourtyard(scene, tex, models) {
     ropeMesh.quaternion.setFromUnitVectors(_up, diff.normalize());
 
     pinataShadow.position.set(pinataWorldPos.x, 0.025, pinataWorldPos.z);
-    const hFactor = Math.max(0.55, 1.15 - (pinataWorldPos.y - 1.5) * 0.14);
+    const hFactor = Math.max(0.58, 1.18 - (pinataWorldPos.y - 1.5) * 0.14);
     pinataShadow.scale.setScalar(hFactor);
 
     sweetGroup.position.set(pinataWorldPos.x, 0.032, pinataWorldPos.z);
-    const pulse = 1.0 + Math.sin(elapsed * (counterWindow ? 16 : 6)) * 0.06;
+    const pulse = 1.0 + Math.sin(elapsed * (perfectWindow ? 18 : 6)) * (perfectWindow ? 0.09 : 0.05);
     sweetGroup.scale.setScalar(pulse);
-    sweetMat.color.setHex(counterWindow ? 0xff3b73 : 0xffcc29);
+    sweetMat.color.setHex(perfectWindow ? 0xff3b73 : 0xffcc29);
   }
 
-  // 5. DYNAMIC 3D PARTICLE POOLS (Tissue Paper Scraps, Golden Stars, Dust Puffs & Shockwave Rings!)
-  const scrapGeo = new THREE.PlaneGeometry(0.18, 0.14);
-  const starGeo = new THREE.OctahedronGeometry(0.10, 0);
+  function setMoveDest(active, x, z, elapsed) {
+    destRing.visible = active;
+    if (active) {
+      destRing.position.set(x, 0.036, z);
+      destRing.scale.setScalar(0.9 + Math.sin(elapsed * 12) * 0.14);
+    }
+  }
+
+  // 5. DYNAMIC 3D PARTICLE POOLS
+  const scrapGeo = new THREE.PlaneGeometry(0.20, 0.15);
+  const starGeo = new THREE.OctahedronGeometry(0.11, 0);
   const dustGeo = new THREE.SphereGeometry(0.10, 8, 6);
   const scrapMats = [0xff3870, 0xffae2b, 0xffe875, 0x1ec9b6, 0x8c52ff, 0x32d66c].map(
     (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })
@@ -342,7 +434,7 @@ export function createFiestaCourtyard(scene, tex, models) {
   const dustMat = new THREE.MeshBasicMaterial({ color: 0xf7dfc0, transparent: true, opacity: 0.65 });
 
   const particles = [];
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 120; i++) {
     const m = new THREE.Mesh(scrapGeo, scrapMats[0]);
     m.visible = false;
     root.add(m);
@@ -383,7 +475,7 @@ export function createFiestaCourtyard(scene, tex, models) {
       p.vz = Math.sin(a) * spd;
       p.vy = (big ? 3.8 : 2.2) + Math.random() * 3.4;
       p.grav = big ? 11 : 13;
-      p.s0 = (big ? 1.15 : 0.82) + Math.random() * 0.45;
+      p.s0 = (big ? 1.15 : 0.85) + Math.random() * 0.45;
       p.spin = (Math.random() - 0.5) * 16;
       p.mesh.scale.setScalar(p.s0);
       p.mesh.visible = true;
@@ -436,6 +528,15 @@ export function createFiestaCourtyard(scene, tex, models) {
     for (const b of edisonBulbs) {
       b.mesh.scale.setScalar(0.88 + Math.sin(elapsed * (feverMode ? 12 : 4.2) + b.ph) * 0.18);
     }
+    for (const m of motes) {
+      m.ang += m.spd * dt;
+      m.mesh.position.set(
+        Math.cos(m.ang) * m.rad,
+        m.baseY + Math.sin(elapsed * 2.2 + m.ang * 3) * 0.35,
+        ROPE_ANCHOR_Z + Math.sin(m.ang) * m.rad
+      );
+      m.mesh.scale.setScalar(0.75 + Math.sin(elapsed * 4.5 + m.ang * 4) * 0.30);
+    }
 
     for (const p of particles) {
       if (!p.active) continue;
@@ -466,6 +567,7 @@ export function createFiestaCourtyard(scene, tex, models) {
   return {
     root,
     updateRopeAndShadow,
+    setMoveDest,
     spawnPaperBurst,
     spawnDust,
     spawnRing,
