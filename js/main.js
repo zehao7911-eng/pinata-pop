@@ -34,7 +34,7 @@ const resHeadlineEl = document.getElementById('res-headline');
 const podiumListEl = document.getElementById('podium-list');
 const btnReplay = document.getElementById('btn-replay');
 
-// ==================== RENDERER & GOLDEN-HOUR SUNLIT LIGHTING ====================
+// ==================== RENDERER & COCO-TWILIGHT LIGHTING ====================
 const renderer = new THREE.WebGLRenderer({
   canvas: glCanvas,
   antialias: true,
@@ -47,7 +47,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x3a1812);
+scene.background = new THREE.Color(0x2c1624);
 scene.environment = createFiestaEnvMap(renderer);
 scene.environmentIntensity = 0.64;
 
@@ -55,10 +55,10 @@ const camera = new THREE.PerspectiveCamera(50, 9 / 16, 0.25, 95);
 const postFX = new FiestaPostFX(renderer, 390, 844);
 const fx = { fever: 0, hit: 0 };
 
-const hemiLight = new THREE.HemisphereLight(0xffe6bd, 0x5c2c1c, 0.80);
+const hemiLight = new THREE.HemisphereLight(0xffe4b8, 0x5c2c1c, 0.80);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xffe4b5, 1.58);
+const sunLight = new THREE.DirectionalLight(0xffe0ad, 1.56);
 sunLight.position.set(6.5, 18.5, 7.2);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
@@ -82,7 +82,7 @@ const audio = new FiestaAudio();
 
 // ==================== GAME ENTITIES ====================
 const ROUND_TIME = 45.0;
-const ROPE_LEN = 6.90;
+const ROPE_LEN = 6.82;
 
 const players = [];
 let human = null;
@@ -106,11 +106,12 @@ function initPlayers() {
       swingCd: 0,
       dizzyTimer: 0,
       happyTimer: 0,
+      basketBounce: 0,
       dustTimer: 0,
-      aiThink: 0.25 + idx * 0.22,
+      aiThink: 0.28 + idx * 0.20,
       aiTargetX: spec.startPos[0],
       aiTargetZ: ROPE_ANCHOR_Z + spec.startPos[1],
-      aiWantPinata: idx % 2 === 1,
+      aiWantPinata: idx === 1,
     };
     p.visual.root.position.set(p.x, 0, p.z);
     p.visual.root.rotation.y = p.facing;
@@ -123,6 +124,7 @@ initPlayers();
 const treatsGroup = new THREE.Group();
 scene.add(treatsGroup);
 let treats = [];
+const flyingTreats = []; // Animated magnetic zip straight into collector's woven back basket!
 
 const pinataRoot = new THREE.Group();
 scene.add(pinataRoot);
@@ -132,8 +134,8 @@ const pinata = {
   tier: 'burro',
   tierIdx: 0,
   visual: null,
-  hp: 4,
-  maxHp: 4,
+  hp: 5,
+  maxHp: 5,
   px: 0,
   pz: 0,
   vx: 0,
@@ -142,15 +144,17 @@ const pinata = {
   dropY: 0,
   spinY: 0,
   hitSquash: 0,
+  hitGrace: 0,
   respawnTimer: 0,
   lastHitter: null,
   bowlCd: 0,
 };
 
 const state = {
-  phase: 'ready', // 'ready' | 'playing' | 'finale'
+  phase: 'ready',
   timeLeft: ROUND_TIME,
   finaleTimer: 0,
+  rexShown: false,
   fever: false,
   frenzyMeter: 0,
   frenzyTimer: 0,
@@ -172,7 +176,7 @@ const pointer = {
   id: null,
   activeTarget: false,
   tx: 0,
-  tz: ROPE_ANCHOR_Z + 2.75,
+  tz: ROPE_ANCHOR_Z + 2.85,
   wantsPinata: false,
 };
 
@@ -180,14 +184,15 @@ const popups2D = [];
 const tapRipples2D = [];
 const confetti2D = [];
 
-// ==================== PIÑATA SPAWNER & 3D TREAT FOUNTAIN ====================
+// ==================== 3-ACT PIÑATA SPAWNER & 3D TREAT FOUNTAIN ====================
 function mountPinata(tierIdx, dropFromPergola = true) {
   if (pinata.visual && pinata.visual.group.parent) {
     pinataRoot.remove(pinata.visual.group);
   }
-  const idx = Math.min(TIER_ORDER.length - 1, tierIdx);
+  const idx = Math.max(0, Math.min(TIER_ORDER.length - 1, tierIdx));
   pinata.tierIdx = idx;
   pinata.tier = TIER_ORDER[idx];
+  if (pinata.tier === 'rex') state.rexShown = true;
   pinata.visual = models.buildPinata(pinata.tier);
   pinataRoot.add(pinata.visual.group);
 
@@ -195,10 +200,11 @@ function mountPinata(tierIdx, dropFromPergola = true) {
   pinata.hp = pinata.maxHp;
   pinata.px = 0;
   pinata.pz = 0;
-  pinata.vx = (Math.random() - 0.5) * 1.4;
-  pinata.vz = (Math.random() - 0.5) * 1.4;
-  pinata.dropY = dropFromPergola ? 4.2 : 0;
+  pinata.vx = (Math.random() - 0.5) * 1.6;
+  pinata.vz = (Math.random() - 0.5) * 1.6;
+  pinata.dropY = dropFromPergola ? 4.4 : 0;
   pinata.hitSquash = 0.65;
+  pinata.hitGrace = 0.25;
   pinata.respawnTimer = 0;
   pinata.lastHitter = null;
   pinata.bowlCd = 0;
@@ -209,7 +215,7 @@ function spawnTreat(kind, x, y, z, vx, vy, vz, ownerImmunity = null) {
   const item = {
     ...t,
     x,
-    y: Math.max(0.28, y),
+    y: Math.max(0.30, y),
     z,
     vx,
     vy,
@@ -218,7 +224,7 @@ function spawnTreat(kind, x, y, z, vx, vy, vz, ownerImmunity = null) {
     immuneTo: ownerImmunity,
     immuneTimer: ownerImmunity ? 0.55 : 0,
     age: 0,
-    life: kind === 'cactus' ? 9.5 : 13.5,
+    life: kind === 'cactus' ? 9.5 : 13.0,
     removed: false,
     spin: (Math.random() - 0.5) * 7,
   };
@@ -230,22 +236,22 @@ function spawnTreat(kind, x, y, z, vx, vy, vz, ownerImmunity = null) {
 
 function burstPinataTreats(x, y, z, count, isShatter) {
   for (let i = 0; i < count; i++) {
-    const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
-    const spd = (isShatter ? 2.4 : 1.7) + Math.random() * (isShatter ? 3.2 : 2.2);
-    const vy = (isShatter ? 4.8 : 3.4) + Math.random() * 3.0;
+    const a = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.42;
+    const spd = (isShatter ? 2.6 : 1.9) + Math.random() * (isShatter ? 3.2 : 2.1);
+    const vy = (isShatter ? 4.8 : 3.5) + Math.random() * 2.8;
     let kind = 'candy';
     const r = Math.random();
     if (pinata.tier === 'star') {
       if (r < 0.34) kind = 'star';
-      else if (r < 0.62) kind = 'lollipop';
+      else if (r < 0.60) kind = 'lollipop';
     } else if (pinata.tier === 'rex') {
       if (isShatter && i === 0) kind = 'cactus';
-      else if (!isShatter && r < 0.14) kind = 'cactus';
-      else if (r < 0.30) kind = 'lollipop';
-      else if (r < 0.46) kind = 'star';
+      else if (!isShatter && r < 0.16) kind = 'cactus';
+      else if (r < 0.36) kind = 'lollipop';
+      else if (r < 0.52) kind = 'star';
     } else {
       if (isShatter && i < 3) kind = 'lollipop';
-      else if (r < 0.20) kind = 'star';
+      else if (r < 0.18) kind = 'star';
       else if (r < 0.34) kind = 'lollipop';
     }
     spawnTreat(kind, x, y, z, Math.cos(a) * spd, vy, Math.sin(a) * spd);
@@ -253,11 +259,11 @@ function burstPinataTreats(x, y, z, count, isShatter) {
 }
 
 function spillBasketCandies(victim, count, attacker) {
-  const losePts = Math.min(victim.score, count * 35);
+  const losePts = Math.min(victim.score, count * 25);
   victim.score = Math.max(0, victim.score - losePts);
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2;
-    spawnTreat('candy', victim.x, 0.95, victim.z, Math.cos(a) * 2.8, 4.2 + Math.random() * 1.4, Math.sin(a) * 2.8, victim);
+    spawnTreat('candy', victim.x, 0.95, victim.z, Math.cos(a) * 3.0, 4.2 + Math.random() * 1.4, Math.sin(a) * 3.0, victim);
   }
   updateBasketVisual(victim);
   if (attacker && attacker.spec.isPlayer) {
@@ -266,11 +272,11 @@ function spillBasketCandies(victim, count, attacker) {
 }
 
 function updateBasketVisual(p) {
-  const shown = Math.min(p.visual.basketCandies.length, Math.ceil(p.collected / 2));
+  const shown = Math.min(p.visual.basketCandies.length, Math.ceil(p.collected / 3));
   p.visual.basketCandies.forEach((m, i) => { m.visible = i < shown; });
 }
 
-// ==================== INPUT (1-THUMB EFFORTLESS TAP-SMASH + DRAG-SCOOP!) ====================
+// ==================== INPUT (1-THUMB EFFORTLESS TAP-DASH SMASH + MAGNETIC DRAG SCOOP!) ====================
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -304,7 +310,7 @@ function isNearPinataScreen(clientX, clientY, groundPt) {
   const sx = clientX - rect.left;
   const sy = clientY - rect.top;
   const pp = projectToScreen(pinata.px, pinata.y, ROPE_ANCHOR_Z + pinata.pz);
-  if (Math.hypot(sx - pp.x, sy - pp.y) < 72) return true;
+  if (Math.hypot(sx - pp.x, sy - pp.y) < 76) return true;
   if (groundPt && Math.hypot(groundPt.x - pinata.px, groundPt.z - (ROPE_ANCHOR_Z + pinata.pz)) < 1.55) return true;
   return false;
 }
@@ -323,7 +329,7 @@ glCanvas.addEventListener('pointerdown', (e) => {
   const pt = screenToArena(e.clientX, e.clientY);
   if (!pt) return;
   const hitPinata = isNearPinataScreen(e.clientX, e.clientY, pt);
-  spawnTapRipple(e.clientX, e.clientY, hitPinata ? '#ff4785' : '#ffe885');
+  spawnTapRipple(e.clientX, e.clientY, hitPinata ? '#ff4785' : '#1ec9b6');
 
   pointer.down = true;
   pointer.id = e.pointerId;
@@ -333,10 +339,10 @@ glCanvas.addEventListener('pointerdown', (e) => {
   pointer.tz = hitPinata ? ROPE_ANCHOR_Z + pinata.pz : pt.z;
   try { glCanvas.setPointerCapture(e.pointerId); } catch (_) {}
 
-  // Instant responsive bat swing if already within sweet-spot strike range!
+  // Instant leap-dash & smash if already inside strike arc!
   if (hitPinata && human.dizzyTimer <= 0 && human.swingCd <= 0) {
     const dist = Math.hypot(human.x - pinata.px, human.z - (ROPE_ANCHOR_Z + pinata.pz));
-    if (dist <= 2.25) {
+    if (dist <= 2.35) {
       triggerBatSwing(human);
     }
   }
@@ -367,13 +373,12 @@ window.addEventListener('keydown', (e) => {
     if (state.phase === 'finale') return;
     startIfReady();
     if (human.dizzyTimer > 0) return;
-    // Smart keyboard action: dash & smash Piñata if available, else scoop best treat!
     if (pinata.respawnTimer <= 0) {
       pointer.activeTarget = true;
       pointer.wantsPinata = true;
       pointer.tx = pinata.px;
       pointer.tz = ROPE_ANCHOR_Z + pinata.pz;
-      if (Math.hypot(human.x - pinata.px, human.z - (ROPE_ANCHOR_Z + pinata.pz)) <= 2.25 && human.swingCd <= 0) {
+      if (Math.hypot(human.x - pinata.px, human.z - (ROPE_ANCHOR_Z + pinata.pz)) <= 2.35 && human.swingCd <= 0) {
         triggerBatSwing(human);
       }
     }
@@ -394,20 +399,19 @@ btnReplay.addEventListener('click', (e) => {
   resetGame();
 });
 
-// ==================== BAT SWING, COUNTER-SMASH, CACTUS BATTING & PIÑATA SHATTER! ====================
+// ==================== BAT SWING, TIMED PERFECT SMASH, CACTUS BATTING & 3-ACT SHATTER! ====================
 function triggerBatSwing(p) {
   if (p.swingCd > 0 || p.dizzyTimer > 0 || state.phase !== 'playing') return;
   const isFrenzy = p.spec.isPlayer && state.frenzyTimer > 0;
   p.swingTimer = 0.24;
-  p.swingCd = isFrenzy ? 0.30 : 0.42;
+  p.swingCd = isFrenzy ? 0.36 : 0.48;
   if (p.spec.isPlayer) audio.batSwing();
 
-  // 1. Check if batting a nearby Prickly Cactus Bomb at a rival!
+  // 1. Check batting a nearby Prickly Cactus Bomb at a rival!
   for (const t of treats) {
     if (t.removed || !t.isHazard) continue;
     const d = Math.hypot(t.x - p.x, t.z - p.z);
-    if (d < 1.35) {
-      // Launch cactus bomb straight at nearest rival!
+    if (d < 1.40) {
       let target = null;
       let bestD = 99;
       for (const o of players) {
@@ -419,13 +423,13 @@ function triggerBatSwing(p) {
         const dx = target.x - t.x;
         const dz = target.z - t.z;
         const l = Math.hypot(dx, dz) || 1;
-        t.vx = (dx / l) * 9.5;
-        t.vz = (dz / l) * 9.5;
+        t.vx = (dx / l) * 9.8;
+        t.vz = (dz / l) * 9.8;
         t.vy = 3.2;
         t.battedBy = p;
         t.immuneTo = p;
         t.immuneTimer = 0.8;
-        courtyard.spawnPaperBurst(t.x, 0.5, t.z, 10, false);
+        courtyard.spawnPaperBurst(t.x, 0.5, t.z, 12, false);
         audio.pinataWhack(false);
         if (p.spec.isPlayer) {
           spawnPopup(new THREE.Vector3(t.x, 1.5, t.z), 'CACTUS SMASH!!', '#32d66c', true);
@@ -435,33 +439,33 @@ function triggerBatSwing(p) {
     }
   }
 
-  // 2. Check Piñata Sweet-Spot Strike!
-  if (pinata.respawnTimer > 0 || !pinata.visual) return;
+  // 2. Check Piñata Strike (with crisp hit-grace so every swing gets a full 3D pendulum arc!)
+  if (pinata.respawnTimer > 0 || pinata.hitGrace > 0 || !pinata.visual) return;
   const pWorldZ = ROPE_ANCHOR_Z + pinata.pz;
   const dx = pinata.px - p.x;
   const dz = pWorldZ - p.z;
   const dist = Math.hypot(dx, dz);
-  if (dist > 2.25) return;
+  if (dist > 2.35) return;
 
-  // Face the Piñata cleanly
   p.facing = Math.atan2(dx, dz);
   p.smashes++;
 
   const speed = Math.hypot(pinata.vx, pinata.vz);
-  const isCounter = speed > 2.8 && pinata.lastHitter && pinata.lastHitter !== p;
+  const isPerfect = speed > 2.2 && (pinata.lastHitter !== p || Math.hypot(pinata.px, pinata.pz) < 1.15);
   const nx = dist > 0.01 ? dx / dist : Math.sin(p.facing);
   const nz = dist > 0.01 ? dz / dist : Math.cos(p.facing);
-  const impulse = (isCounter ? 11.8 : isFrenzy ? 10.6 : 8.6);
+  const impulse = isPerfect ? 12.2 : isFrenzy ? 10.8 : 8.8;
   pinata.vx = nx * impulse;
   pinata.vz = nz * impulse;
-  pinata.spinY += (Math.random() < 0.5 ? 1 : -1) * (isCounter ? 16 : 10);
+  pinata.spinY += (Math.random() < 0.5 ? 1 : -1) * (isPerfect ? 16 : 10);
   pinata.hitSquash = 1.0;
+  pinata.hitGrace = 0.22;
   pinata.lastHitter = p;
-  pinata.hp -= (isCounter || isFrenzy) ? 2 : 1;
+  pinata.hp -= (isPerfect && isFrenzy) ? 2 : 1;
 
-  // Direct Smash Score + Frenzy Meter Charge (generous so Golden Bat Frenzy shines 1-2x per round!)
-  let smashPts = isCounter ? 160 : 70;
-  if (pinata.tier === 'star') smashPts = Math.round(smashPts * 1.35);
+  // Crisp readable Fiesta scoring
+  let smashPts = isPerfect ? 120 : 55;
+  if (pinata.tier === 'star') smashPts = Math.round(smashPts * 1.3);
   if (isFrenzy) smashPts = Math.round(smashPts * 1.4);
   if (state.fever) smashPts *= 2;
   p.score += smashPts;
@@ -476,7 +480,7 @@ function triggerBatSwing(p) {
     state.combo++;
     state.comboTimer = 3.6;
     if (state.frenzyTimer <= 0) {
-      state.frenzyMeter = Math.min(100, state.frenzyMeter + (isCounter ? 42 : 28));
+      state.frenzyMeter = Math.min(100, state.frenzyMeter + (isPerfect ? 34 : 22));
       checkFrenzyActivation();
     }
   }
@@ -484,16 +488,16 @@ function triggerBatSwing(p) {
   if (pinata.hp <= 0) {
     // MEGA PIÑATA SHATTER EXPLOSION!!
     state.shatterCount++;
-    const bonus = (pinata.tier === 'star' ? 280 : pinata.tier === 'rex' ? 200 : 150) * (state.fever ? 2 : 1);
+    const bonus = (pinata.tier === 'star' ? 240 : pinata.tier === 'rex' ? 180 : 140) * (state.fever ? 2 : 1);
     p.score += bonus;
     audio.pinataShatter();
-    courtyard.spawnPaperBurst(fxX, fxY, fxZ, 34, true);
-    burstPinataTreats(fxX, fxY, fxZ, pinata.tier === 'star' ? 22 : 18, true);
-    spawnConfetti(36);
+    courtyard.spawnPaperBurst(fxX, fxY, fxZ, 36, true);
+    burstPinataTreats(fxX, fxY, fxZ, pinata.tier === 'star' ? 15 : 13, true);
+    spawnConfetti(38);
     state.hitStop = 0.08;
-    state.hitFlash = 0.72;
+    state.hitFlash = 0.65;
     state.speedLines = 0.62;
-    state.shake = 0.58;
+    state.shake = 0.56;
 
     const label = pinata.tier === 'star'
       ? 'ROYAL GOLDEN STAR SHATTERED!!'
@@ -501,27 +505,31 @@ function triggerBatSwing(p) {
         ? 'PARTY T-REX SHATTERED!!'
         : 'RAINBOW PIÑATA SHATTERED!!';
     showBottomBanner('🎉', label, 2.3);
-    spawnPopup(new THREE.Vector3(fxX, fxY + 0.6, fxZ), p.spec.isPlayer ? `SHATTER!! +${smashPts + bonus}` : `${p.spec.name} POPPED IT!!`, '#ffe885', true);
+    spawnPopup(
+      new THREE.Vector3(fxX, fxY + 0.7, fxZ),
+      p.spec.isPlayer ? `MEGA SHATTER!! +${smashPts + bonus}` : `${p.spec.name} POPPED IT!!`,
+      '#ffe885',
+      true
+    );
 
     if (pinata.visual && pinata.visual.group.parent) pinataRoot.remove(pinata.visual.group);
     pinata.visual = null;
     pinata.respawnTimer = 1.65;
   } else {
-    // Crisp Crack & Candy Spray!
-    audio.pinataWhack(isCounter);
-    courtyard.spawnPaperBurst(fxX, fxY, fxZ, isCounter ? 22 : 14, isCounter);
-    burstPinataTreats(fxX, fxY, fxZ, isCounter ? 6 : 4, false);
-    state.hitStop = isCounter ? 0.055 : p.spec.isPlayer ? 0.028 : 0;
-    state.hitFlash = isCounter ? 0.55 : p.spec.isPlayer ? 0.25 : 0;
-    if (isCounter) state.speedLines = 0.45;
-    state.shake = Math.max(state.shake, isCounter ? 0.42 : 0.22);
+    audio.pinataWhack(isPerfect);
+    courtyard.spawnPaperBurst(fxX, fxY, fxZ, isPerfect ? 22 : 14, isPerfect);
+    burstPinataTreats(fxX, fxY, fxZ, isPerfect ? 4 : 3, false);
+    state.hitStop = isPerfect ? 0.052 : p.spec.isPlayer ? 0.026 : 0;
+    state.hitFlash = isPerfect ? 0.45 : p.spec.isPlayer ? 0.20 : 0;
+    if (isPerfect) state.speedLines = 0.44;
+    state.shake = Math.max(state.shake, isPerfect ? 0.40 : 0.20);
 
     if (p.spec.isPlayer) {
       spawnPopup(
-        new THREE.Vector3(fxX, fxY + 0.4, fxZ),
-        isCounter ? `COUNTER SMASH!! +${smashPts}` : `CRACK!! +${smashPts}`,
-        isCounter ? '#ff4785' : '#ffe885',
-        isCounter
+        new THREE.Vector3(fxX, fxY + 0.5, fxZ),
+        isPerfect ? `PERFECT SMASH!! +${smashPts}` : `CRACK!! +${smashPts}`,
+        isPerfect ? '#ff4785' : '#ffe885',
+        isPerfect
       );
     }
   }
@@ -530,11 +538,11 @@ function triggerBatSwing(p) {
 function checkFrenzyActivation() {
   if (state.frenzyTimer <= 0 && state.frenzyMeter >= 100) {
     state.frenzyMeter = 0;
-    state.frenzyTimer = 5.6;
-    state.hitFlash = 0.68;
+    state.frenzyTimer = 5.5;
+    state.hitFlash = 0.58;
     state.speedLines = 0.55;
     audio.frenzyStart();
-    courtyard.spawnPaperBurst(human.x, 1.2, human.z, 22, true);
+    courtyard.spawnPaperBurst(human.x, 1.2, human.z, 24, true);
     showBottomBanner('✨', 'GOLDEN BAT FRENZY!!', 2.3);
   }
 }
@@ -555,13 +563,13 @@ function spawnPopup(worldPos, text, color = '#ffe885', big = false) {
   for (const prev of popups2D) prev.y -= 36;
   if (popups2D.length >= 2) popups2D.shift();
   popups2D.push({
-    x: Math.max(92, Math.min(viewW - 92, sx)),
-    y: Math.max(132, Math.min(viewH - 122, sy - 16)),
+    x: Math.max(96, Math.min(viewW - 96, sx)),
+    y: Math.max(134, Math.min(viewH - 135, sy - 22)),
     text,
     color,
     big,
     life: 0,
-    maxLife: big ? 0.96 : 0.72,
+    maxLife: big ? 0.94 : 0.70,
   });
 }
 
@@ -605,13 +613,13 @@ function updateHUD(dt = 0) {
   playerRankEl.textContent = `#${rank}`;
   scorePillEl.classList.toggle('pop', state.scorePopTimer > 0);
 
-  const fPct = state.frenzyTimer > 0 ? (state.frenzyTimer / 5.6) * 100 : state.frenzyMeter;
+  const fPct = state.frenzyTimer > 0 ? (state.frenzyTimer / 5.5) * 100 : state.frenzyMeter;
   frenzyFillEl.style.width = `${Math.max(0, Math.min(100, fPct)).toFixed(1)}%`;
 
   const secs = Math.max(0, Math.ceil(state.timeLeft));
   timerValEl.textContent = `00:${String(secs).padStart(2, '0')}`;
   phaseTagEl.textContent = state.fever ? '2× FEVER' : 'FIESTA';
-  timerPillEl.classList.toggle('urgent', state.phase === 'playing' && state.timeLeft <= 12.0);
+  timerPillEl.classList.toggle('urgent', state.phase === 'playing' && state.timeLeft <= 14.0);
 }
 
 function triggerFinale() {
@@ -622,10 +630,10 @@ function triggerFinale() {
   state.displayedScore = human.score;
   audio.setFever(false);
 
-  // Cleanly hide hanging Piñata & rope so the Crowned Champion owns center stage!
   if (pinata.visual && pinata.visual.group.parent) pinataRoot.remove(pinata.visual.group);
   pinata.visual = null;
   courtyard.updateRopeAndShadow(new THREE.Vector3(), 0, 0, false, false);
+  courtyard.setMoveDest(false, 0, 0, 0);
 
   const sorted = getSortedPlayers();
   state.winner = sorted[0];
@@ -661,7 +669,9 @@ function triggerFinale() {
 
 function resetGame() {
   for (const t of treats) if (t.group.parent) treatsGroup.remove(t.group);
+  for (const ft of flyingTreats) if (ft.group.parent) treatsGroup.remove(ft.group);
   treats = [];
+  flyingTreats.length = 0;
 
   players.forEach((p, idx) => {
     p.x = p.spec.startPos[0];
@@ -676,25 +686,29 @@ function resetGame() {
     p.swingCd = 0;
     p.dizzyTimer = 0;
     p.happyTimer = 0;
-    p.aiThink = 0.25 + idx * 0.22;
+    p.basketBounce = 0;
+    p.aiThink = 0.25 + idx * 0.20;
+    p.aiWantPinata = idx === 1;
     p.visual.root.position.set(p.x, 0, p.z);
     p.visual.root.rotation.y = p.facing;
     p.visual.root.scale.setScalar(1);
     p.visual.crown.visible = false;
     p.visual.dizzyRing.visible = false;
     p.visual.happyMouth.visible = false;
+    p.visual.slashArc.visible = false;
+    p.visual.frenzyAura.visible = false;
     p.visual.batMesh.material = p.visual.batMat;
     p.visual.batPivot.visible = true;
-    p.visual.frenzyAura.visible = false;
+    p.visual.basket.scale.set(1, 1, 1);
     updateBasketVisual(p);
   });
 
+  state.rexShown = false;
   mountPinata(0, false);
 
-  // Scatter 4 inviting starter candies around the sunlit Talavera mosaic so Frame 1 bursts with color!
-  const starterSpots = [[-1.65, 1.35, 'candy'], [1.65, 1.35, 'lollipop'], [-1.75, -1.45, 'star'], [1.75, -1.45, 'candy']];
+  const starterSpots = [[-1.72, 1.38, 'candy'], [1.72, 1.38, 'lollipop'], [-1.82, -1.48, 'star'], [1.82, -1.48, 'candy']];
   for (const [sx, sz, kind] of starterSpots) {
-    spawnTreat(kind, sx, 0.34, ROPE_ANCHOR_Z + sz, 0, 0, 0);
+    spawnTreat(kind, sx, 0.36, ROPE_ANCHOR_Z + sz, 0, 0, 0);
   }
 
   state.phase = 'ready';
@@ -719,6 +733,7 @@ function resetGame() {
   pointer.id = null;
   pointer.activeTarget = false;
   pointer.wantsPinata = false;
+  courtyard.setMoveDest(false, 0, 0, 0);
 
   audio.setFever(false);
   popups2D.length = 0;
@@ -738,7 +753,7 @@ function resetGame() {
   updateHUD(0);
 }
 
-// ==================== 60FPS PHYSICS & PARTY SIMULATION ====================
+// ==================== 60FPS PHYSICS & 3-ACT PARTY SIMULATION ====================
 function stepSimulation(dt, elapsed) {
   if (state.phase === 'playing') {
     state.timeLeft -= dt;
@@ -750,14 +765,21 @@ function stepSimulation(dt, elapsed) {
       state.frenzyTimer = Math.max(0, state.frenzyTimer - dt);
       human.visual.batMesh.material = human.visual.batGoldMat;
       human.visual.frenzyAura.visible = true;
-      human.visual.frenzyAura.rotation.z = elapsed * 5.0;
+      human.visual.frenzyAura.rotation.z = elapsed * 5.2;
     } else {
       human.visual.batMesh.material = human.visual.batMat;
       human.visual.frenzyAura.visible = false;
     }
 
-    // Final 12s: ROYAL GOLDEN STAR PIÑATA & 2× FIESTA FEVER!!
-    if (!state.fever && state.timeLeft <= 12.0) {
+    // ACT 2 Guarantee (`00:29`): Turquoise Party T-Rex Piñata ALWAYS gets its mid-round spotlight!
+    if (!state.rexShown && state.timeLeft <= 29.0 && pinata.tier === 'burro' && pinata.respawnTimer <= 0) {
+      mountPinata(1, true);
+      showBottomBanner('🦖', 'PARTY T-REX PIÑATA DROPPED IN!!', 2.3);
+      audio.frenzyStart();
+    }
+
+    // ACT 3 (`00:14`): 2× FIESTA FEVER & ROYAL 7-POINTED GOLDEN STAR PIÑATA!!
+    if (!state.fever && state.timeLeft <= 14.0) {
       state.fever = true;
       state.speedLines = 0.55;
       audio.setFever(true);
@@ -775,18 +797,20 @@ function stepSimulation(dt, elapsed) {
 
   // 1. Update 3D Swinging Pendulum Piñata Physics!
   if (state.phase !== 'finale') {
+    if (pinata.hitGrace > 0) pinata.hitGrace = Math.max(0, pinata.hitGrace - dt);
+
     if (pinata.respawnTimer > 0) {
       pinata.respawnTimer -= dt;
       courtyard.updateRopeAndShadow(new THREE.Vector3(), 0, elapsed, false, false);
       if (pinata.respawnTimer <= 0) {
-        const nextTier = state.fever ? 2 : Math.min(2, pinata.tierIdx + 1);
+        // Hold Royal Golden Star strictly for Act 3 (2x Fiesta Fever <= 15s) so all 3 acts shine cleanly!
+        const nextTier = (state.fever || state.timeLeft <= 15.0) ? 2 : 1;
         mountPinata(nextTier, true);
         const dropName = pinata.tier === 'star' ? 'ROYAL GOLDEN STAR DROPPED IN!!' : 'PARTY T-REX PIÑATA DROPPED IN!!';
-        showBottomBanner('🎊', dropName, 2.0);
+        showBottomBanner(pinata.tier === 'star' ? '⭐' : '🦖', dropName, 2.2);
         audio.frenzyStart();
       }
     } else if (pinata.visual) {
-      // Gentle idle breeze in ready phase, true damped 3D pendulum during play!
       if (state.phase === 'ready') {
         pinata.px = Math.sin(elapsed * 1.8) * 0.42;
         pinata.pz = Math.cos(elapsed * 1.3) * 0.22;
@@ -795,14 +819,14 @@ function stepSimulation(dt, elapsed) {
         const k = 22.0 / ROPE_LEN;
         pinata.vx -= k * pinata.px * dt;
         pinata.vz -= k * pinata.pz * dt;
-        const damp = Math.exp(-0.92 * dt);
+        const damp = Math.exp(-0.88 * dt);
         pinata.vx *= damp;
         pinata.vz *= damp;
         pinata.px += pinata.vx * dt;
         pinata.pz += pinata.vz * dt;
         const r = Math.hypot(pinata.px, pinata.pz);
-        if (r > 3.10) {
-          const s = 3.10 / r;
+        if (r > 3.12) {
+          const s = 3.12 / r;
           pinata.px *= s;
           pinata.pz *= s;
           pinata.vx *= -0.55;
@@ -819,7 +843,6 @@ function stepSimulation(dt, elapsed) {
       pg.position.set(pinata.px, pinata.y, ROPE_ANCHOR_Z + pinata.pz);
       pg.rotation.set(pinata.pz * 0.22, pinata.spinY, -pinata.px * 0.22);
 
-      // Crack glow seams & excited tremble when near shatter!
       pinata.visual.crackRing.visible = pinata.hp <= 2;
       pinata.visual.crackRing2.visible = pinata.hp <= 1;
       if (pinata.hitSquash > 0.01) {
@@ -834,30 +857,30 @@ function stepSimulation(dt, elapsed) {
       }
 
       const speed = Math.hypot(pinata.vx, pinata.vz);
-      const counterWin = speed > 2.8 && pinata.lastHitter && !pinata.lastHitter.spec.isPlayer;
-      courtyard.updateRopeAndShadow(pg.position, pinata.visual.topOffsetY, elapsed, counterWin, true);
+      const perfectWin = speed > 2.2 && (pinata.lastHitter !== human || Math.hypot(pinata.px, pinata.pz) < 1.15);
+      courtyard.updateRopeAndShadow(pg.position, pinata.visual.topOffsetY, elapsed, perfectWin, true);
 
       // PIÑATA BOWLING!! Fast-swinging Piñata physically bonks rival diners in its path!
       if (pinata.bowlCd > 0) pinata.bowlCd -= dt;
-      if (state.phase === 'playing' && speed > 4.2 && pinata.bowlCd <= 0 && pinata.lastHitter) {
+      if (state.phase === 'playing' && speed > 4.0 && pinata.bowlCd <= 0 && pinata.lastHitter) {
         for (const p of players) {
           if (p === pinata.lastHitter || p.dizzyTimer > 0) continue;
           const d = Math.hypot(p.x - pinata.px, p.z - (ROPE_ANCHOR_Z + pinata.pz));
-          if (d < 1.15) {
+          if (d < 1.22) {
             pinata.bowlCd = 0.55;
             p.dizzyTimer = 1.45;
             p.vx = pinata.vx * 0.85;
             p.vz = pinata.vz * 0.85;
             spillBasketCandies(p, 3, pinata.lastHitter);
             audio.bonkRival();
-            courtyard.spawnPaperBurst(p.x, 1.1, p.z, 14, false);
+            courtyard.spawnPaperBurst(p.x, 1.1, p.z, 16, false);
             if (pinata.lastHitter.spec.isPlayer) {
-              human.score += 120;
+              human.score += 150;
               state.scorePopTimer = 0.16;
-              state.hitStop = 0.04;
-              state.shake = 0.36;
-              showBottomBanner('🎳', `PIÑATA BOWLED ${p.spec.name}!! +120`, 1.9);
-              spawnPopup(new THREE.Vector3(p.x, 1.9, p.z), 'PIÑATA BOWL!! +120', '#1ec9b6', true);
+              state.hitStop = 0.045;
+              state.shake = 0.38;
+              showBottomBanner('🎳', `PIÑATA BOWLED ${p.spec.name}!! +150`, 2.0);
+              spawnPopup(new THREE.Vector3(p.x, 2.0, p.z), 'PIÑATA BOWL!! +150', '#1ec9b6', true);
             }
             break;
           }
@@ -866,7 +889,28 @@ function stepSimulation(dt, elapsed) {
     }
   }
 
-  // 2. Update Bouncing 3D Candies, Giant Lollipops, Golden Stars & Prickly Cactus Bombs!
+  // 2. Update Magnetic Fly-Into-Basket Treats (juicy parabolic arc straight into collector's woven basket!)
+  for (let i = flyingTreats.length - 1; i >= 0; i--) {
+    const ft = flyingTreats[i];
+    ft.t += dt * 6.5;
+    const u = Math.min(1, ft.t);
+    const destX = ft.collector.x - Math.sin(ft.collector.facing) * 0.45;
+    const destZ = ft.collector.z - Math.cos(ft.collector.facing) * 0.45;
+    const bx = ft.sx + (destX - ft.sx) * u;
+    const bz = ft.sz + (destZ - ft.sz) * u;
+    const by = ft.sy + (0.78 - ft.sy) * u + Math.sin(u * Math.PI) * 0.85;
+    ft.group.position.set(bx, by, bz);
+    ft.group.scale.setScalar(1 - u * 0.55);
+    ft.group.rotation.y += dt * 12;
+    if (u >= 1) {
+      if (ft.group.parent) treatsGroup.remove(ft.group);
+      ft.collector.basketBounce = 0.38;
+      updateBasketVisual(ft.collector);
+      flyingTreats.splice(i, 1);
+    }
+  }
+
+  // 3. Update Bouncing 3D Treats & Cactus Bombs on the Sunlit Patio!
   for (let i = treats.length - 1; i >= 0; i--) {
     const t = treats[i];
     if (t.removed) {
@@ -883,8 +927,7 @@ function stepSimulation(dt, elapsed) {
       continue;
     }
 
-    // Gravity + Bouncy Terracotta Patio Restitution + Curb Wall Bounce!
-    const restY = t.kind === 'lollipop' ? 0.28 : 0.22;
+    const restY = t.kind === 'lollipop' ? 0.30 : 0.24;
     if (t.y > restY || t.vy !== 0) {
       t.vy -= 17.5 * dt;
       t.y += t.vy * dt;
@@ -905,7 +948,6 @@ function stepSimulation(dt, elapsed) {
     t.vx *= damp;
     t.vz *= damp;
 
-    // Strict Arena Curb Wall Containment (ZERO candy clipping through curb!)
     const lx = t.x;
     const lz = t.z - ROPE_ANCHOR_Z;
     const r = Math.hypot(lx, lz);
@@ -922,10 +964,9 @@ function stepSimulation(dt, elapsed) {
       }
     }
 
-    t.group.position.set(t.x, t.y + (t.vy === 0 ? Math.sin(elapsed * 5 + t.spin) * 0.04 : 0), t.z);
-    t.group.rotation.y += dt * (t.kind === 'star' ? 3.4 : 1.8);
+    t.group.position.set(t.x, t.y + (t.vy === 0 ? Math.sin(elapsed * 5 + t.spin) * 0.045 : 0), t.z);
+    t.group.rotation.y += dt * (t.kind === 'star' ? 3.6 : 1.9);
 
-    // Pickup / Hazard Collision Check (with Golden Bat Frenzy Magnetic Vacuum!)
     if (state.phase === 'playing') {
       for (const p of players) {
         if (p.dizzyTimer > 0) continue;
@@ -933,15 +974,15 @@ function stepSimulation(dt, elapsed) {
         const d = Math.hypot(p.x - t.x, p.z - t.z);
 
         // Magnetic Vacuum Pull during Golden Bat Frenzy!
-        if (!t.isHazard && p.spec.isPlayer && state.frenzyTimer > 0 && d < 2.4 && d > 0.72) {
-          t.x += ((p.x - t.x) / d) * 11 * dt;
-          t.z += ((p.z - t.z) / d) * 11 * dt;
+        if (!t.isHazard && p.spec.isPlayer && state.frenzyTimer > 0 && d < 2.5 && d > 0.78) {
+          t.x += ((p.x - t.x) / d) * 11.5 * dt;
+          t.z += ((p.z - t.z) / d) * 11.5 * dt;
         }
 
-        if (d < 0.78 + t.radius * 0.45) {
+        if (d < 0.80 + t.radius * 0.45) {
           t.removed = true;
-          if (t.group.parent) treatsGroup.remove(t.group);
           if (t.isHazard) {
+            if (t.group.parent) treatsGroup.remove(t.group);
             p.dizzyTimer = 1.45;
             spillBasketCandies(p, 2, t.battedBy);
             audio.cactusBoom();
@@ -952,19 +993,20 @@ function stepSimulation(dt, elapsed) {
               showBottomBanner('🌵', 'OUCH! PRICKLY CACTUS BOMB!!', 1.8);
               spawnPopup(new THREE.Vector3(p.x, 1.8, p.z), 'OUCH!! -45', '#ff4785', true);
             } else if (t.battedBy && t.battedBy.spec.isPlayer) {
-              human.score += 100;
+              human.score += 110;
               state.scorePopTimer = 0.16;
-              showBottomBanner('🌵', `CACTUS PRANK ON ${p.spec.name}!! +100`, 1.9);
-              spawnPopup(new THREE.Vector3(p.x, 1.8, p.z), 'PRANKED!! +100', '#32d66c', true);
+              showBottomBanner('🌵', `CACTUS PRANK ON ${p.spec.name}!! +110`, 1.9);
+              spawnPopup(new THREE.Vector3(p.x, 1.8, p.z), 'PRANKED!! +110', '#32d66c', true);
             }
           } else {
+            // Zip the 3D candy smoothly into collector's woven back basket!
+            flyingTreats.push({ group: t.group, sx: t.x, sy: t.y, sz: t.z, collector: p, t: 0 });
             let pts = t.pts;
-            if (p.spec.isPlayer && state.frenzyTimer > 0) pts = Math.round(pts * 1.5);
+            if (p.spec.isPlayer && state.frenzyTimer > 0) pts = Math.round(pts * 1.4);
             if (state.fever) pts *= 2;
             p.score += pts;
             p.collected++;
             p.happyTimer = 0.32;
-            updateBasketVisual(p);
             if (p.spec.isPlayer) {
               state.combo++;
               state.comboTimer = 3.2;
@@ -975,9 +1017,9 @@ function stepSimulation(dt, elapsed) {
               }
               audio.candyScoop(t.kind, state.combo);
               if (t.kind !== 'candy') {
-                courtyard.spawnRing(t.x, t.z, t.kind === 'star' ? 0xffe875 : 0xff4785, 1.65, 0.08);
+                courtyard.spawnRing(t.x, t.z, t.kind === 'star' ? 0xffe875 : 0xff4785, 1.75, 0.08);
                 spawnPopup(
-                  new THREE.Vector3(t.x, 1.35, t.z),
+                  new THREE.Vector3(t.x, 1.45, t.z),
                   t.kind === 'star' ? `+${pts} GOLD STAR!!` : `+${pts} LOLLIPOP!`,
                   t.kind === 'star' ? '#ffe885' : '#ff69b4',
                   true
@@ -985,14 +1027,18 @@ function stepSimulation(dt, elapsed) {
               }
             }
           }
+          treats.splice(i, 1);
           break;
         }
       }
     }
   }
 
-  // 3. Update All 4 Fiesta Party Animals (Smooth Movement + Smart Competitive AI + Elastic Bump-Steals!)
-  for (const p of players) {
+  // 4. Update All 4 Fiesta Party Animals (Spread-Out Smart AI so rivals NEVER dogpile!)
+  const designatedPinataIdx = 1 + (Math.floor(elapsed / 5.5) % 3); // Rotates which 1 AI rushes the Piñata while other 2 flank & scoop candies!
+
+  for (let idx = 0; idx < players.length; idx++) {
+    const p = players[idx];
     if (p.swingTimer > 0) p.swingTimer = Math.max(0, p.swingTimer - dt);
     if (p.swingCd > 0) p.swingCd = Math.max(0, p.swingCd - dt);
     if (p.dizzyTimer > 0) p.dizzyTimer = Math.max(0, p.dizzyTimer - dt);
@@ -1014,22 +1060,25 @@ function stepSimulation(dt, elapsed) {
           goalX = pointer.tx;
           goalZ = pointer.tz;
           hasGoal = true;
+          courtyard.setMoveDest(!pointer.wantsPinata && pointer.down, pointer.tx, pointer.tz, elapsed);
+        } else {
+          courtyard.setMoveDest(false, 0, 0, elapsed);
         }
       } else {
-        // Competitive Party AI: balances rushing loose candies & whacking the Piñata!
         p.aiThink -= dt;
         if (p.aiThink <= 0) {
-          p.aiThink = 0.24 + Math.random() * 0.24;
+          p.aiThink = 0.25 + Math.random() * 0.24;
           let bestTreat = null;
           let bestVal = -1;
           for (const t of treats) {
             if (t.removed || t.isHazard) continue;
             if (t.immuneTimer > 0 && t.immuneTo === p) continue;
             const d = Math.hypot(t.x - p.x, t.z - p.z);
-            const val = t.pts / (d + 1.1);
+            const val = t.pts / (d + 0.9);
             if (val > bestVal) { bestVal = val; bestTreat = t; }
           }
-          const shouldHitPinata = pinata.respawnTimer <= 0 && (!bestTreat || (bestVal < 26 && Math.random() < 0.58));
+          const isAttacker = idx === designatedPinataIdx;
+          const shouldHitPinata = pinata.respawnTimer <= 0 && (isAttacker ? (!bestTreat || bestVal < 36) : (!bestTreat));
           if (shouldHitPinata) {
             p.aiWantPinata = true;
             p.aiTargetX = pinata.px;
@@ -1038,6 +1087,12 @@ function stepSimulation(dt, elapsed) {
             p.aiWantPinata = false;
             p.aiTargetX = bestTreat.x;
             p.aiTargetZ = bestTreat.z;
+          } else {
+            // Patrol own flanking quadrant around outer patio!
+            const flankAng = (idx * 2.1) + elapsed * 0.4;
+            p.aiWantPinata = false;
+            p.aiTargetX = Math.cos(flankAng) * 2.55;
+            p.aiTargetZ = ROPE_ANCHOR_Z + Math.sin(flankAng) * 2.55;
           }
         }
         goalX = p.aiWantPinata && pinata.respawnTimer <= 0 ? pinata.px : p.aiTargetX;
@@ -1049,13 +1104,12 @@ function stepSimulation(dt, elapsed) {
         const dx = goalX - p.x;
         const dz = goalZ - p.z;
         const d = Math.hypot(dx, dz);
-        const maxSpd = p.spec.isPlayer ? (state.frenzyTimer > 0 ? 7.4 : 6.2) : (state.fever ? 5.95 : 5.15);
+        const maxSpd = p.spec.isPlayer ? (state.frenzyTimer > 0 ? 7.5 : 6.4) : (state.fever ? 5.95 : 5.20);
 
-        // Auto-swing when entering Piñata sweet-spot ring!
-        if (pinata.respawnTimer <= 0) {
+        if (pinata.respawnTimer <= 0 && pinata.hitGrace <= 0) {
           const pd = Math.hypot(pinata.px - p.x, (ROPE_ANCHOR_Z + pinata.pz) - p.z);
-          const wantHit = p.spec.isPlayer ? (pointer.wantsPinata || pd < 1.52) : p.aiWantPinata;
-          if (wantHit && pd < 1.92 && p.swingCd <= 0) {
+          const wantHit = p.spec.isPlayer ? (pointer.wantsPinata || pd < 1.56) : p.aiWantPinata;
+          if (wantHit && pd < 2.02 && p.swingCd <= 0) {
             triggerBatSwing(p);
             if (p.spec.isPlayer) pointer.wantsPinata = false;
           }
@@ -1084,7 +1138,6 @@ function stepSimulation(dt, elapsed) {
     if (state.phase !== 'finale') {
       p.x += p.vx * dt;
       p.z += p.vz * dt;
-      // Strict Arena Curb Containment (ZERO character-through-curb clipping!)
       const lx = p.x;
       const lz = p.z - ROPE_ANCHOR_Z;
       const r = Math.hypot(lx, lz);
@@ -1104,7 +1157,7 @@ function stepSimulation(dt, elapsed) {
     }
   }
 
-  // 4. Pairwise Character Elastic Separation + Frenzy Bump-Steal (ZERO Character-Through-Character Clipping!)
+  // 5. Pairwise Character Elastic Separation + Frenzy Bump-Steal!
   if (state.phase === 'playing') {
     for (let i = 0; i < players.length; i++) {
       for (let j = i + 1; j < players.length; j++) {
@@ -1113,28 +1166,27 @@ function stepSimulation(dt, elapsed) {
         const dx = b.x - a.x;
         const dz = b.z - a.z;
         const d = Math.hypot(dx, dz);
-        const minD = 1.12;
+        const minD = 1.24;
         if (d < minD) {
           const nx = d > 0.001 ? dx / d : 1;
           const nz = d > 0.001 ? dz / d : 0;
-          const push = (minD - d) * 0.52;
+          const push = (minD - d) * 0.54;
           a.x -= nx * push;
           a.z -= nz * push;
           b.x += nx * push;
           b.z += nz * push;
 
-          // Golden Bat Frenzy Bump-Bonk Steal!!
           if (state.frenzyTimer > 0 && (a.spec.isPlayer || b.spec.isPlayer)) {
             const rival = a.spec.isPlayer ? b : a;
             if (rival.dizzyTimer <= 0) {
               const s = a.spec.isPlayer ? 1 : -1;
-              rival.vx = nx * s * 6.5;
-              rival.vz = nz * s * 6.5;
-              rival.dizzyTimer = 1.0;
+              rival.vx = nx * s * 6.8;
+              rival.vz = nz * s * 6.8;
+              rival.dizzyTimer = 1.05;
               spillBasketCandies(rival, 2, human);
               audio.bonkRival();
-              courtyard.spawnPaperBurst(rival.x, 1.0, rival.z, 10, false);
-              spawnPopup(new THREE.Vector3(rival.x, 1.75, rival.z), 'BONK! STEAL!', '#ffe885', true);
+              courtyard.spawnPaperBurst(rival.x, 1.0, rival.z, 12, false);
+              spawnPopup(new THREE.Vector3(rival.x, 1.85, rival.z), 'BONK! STEAL!', '#ffe885', true);
             }
           }
         }
@@ -1142,7 +1194,7 @@ function stepSimulation(dt, elapsed) {
     }
   }
 
-  // 5. Update 3D Toy Character Animations, Bat Swings & Crowned Champion Stage!
+  // 6. Animate Toy Characters, 3D Bat Slash Ribbons, Basket Jelly-Bounce & Crowned Champion Stage!
   for (let i = 0; i < players.length; i++) {
     const p = players[i];
     const v = p.visual;
@@ -1150,10 +1202,20 @@ function stepSimulation(dt, elapsed) {
     if (p.dizzyTimer > 0) v.dizzyRing.rotation.y += dt * 7.5;
     v.happyMouth.visible = p.happyTimer > 0 || (state.phase === 'finale' && p === state.winner);
 
+    if (p.basketBounce > 0.005) {
+      p.basketBounce *= Math.exp(-11 * dt);
+      const sq = Math.sin(p.basketBounce * 20) * p.basketBounce * 0.55;
+      v.basket.scale.set(1 + sq * 0.55, 1 - sq * 0.45, 1 + sq * 0.55);
+    } else {
+      v.basket.scale.set(1, 1, 1);
+    }
+
     if (state.phase === 'finale') {
+      v.slashArc.visible = false;
       if (p === state.winner) {
         v.batPivot.visible = false;
-        v.root.position.lerp(new THREE.Vector3(0, 1.75, -1.15), Math.min(1, 4.5 * dt));
+        v.frenzyAura.visible = false;
+        v.root.position.lerp(new THREE.Vector3(0, 1.78, -1.15), Math.min(1, 4.5 * dt));
         v.root.rotation.y += (0 - v.root.rotation.y) * Math.min(1, 6 * dt);
         v.root.scale.lerp(new THREE.Vector3(1.42, 1.42, 1.42), Math.min(1, 4.5 * dt));
         v.rig.position.y = Math.abs(Math.sin(elapsed * 7.5)) * 0.42;
@@ -1175,17 +1237,23 @@ function stepSimulation(dt, elapsed) {
 
     const spd = Math.hypot(p.vx, p.vz);
     if (p.dizzyTimer > 0) {
+      v.slashArc.visible = false;
       v.head.rotation.z = Math.sin(elapsed * 12) * 0.28;
       v.rig.position.y = 0;
       v.batPivot.rotation.set(0, 0, 0.5);
     } else if (p.swingTimer > 0) {
-      // Crisp Front-Arc 3D Bat Uppercut Smash (completely outside torso — ZERO body/head clipping!)
       const u = 1 - p.swingTimer / 0.24;
       const swingArc = Math.sin(u * Math.PI);
-      v.rig.position.y = swingArc * 0.42;
-      v.batPivot.rotation.set(-0.35 - swingArc * 1.15, swingArc * 1.45, -0.25);
+      v.rig.position.y = swingArc * 0.44;
+      v.batPivot.rotation.set(-0.35 - swingArc * 1.18, swingArc * 1.48, -0.25);
       v.head.rotation.z = -swingArc * 0.18;
+      // Glowing 3D Curved Smash-Bros Bat Slash Ribbon!
+      v.slashArc.visible = true;
+      v.slashArc.rotation.z = -0.7 + u * 2.2;
+      v.slashArc.scale.setScalar(0.85 + swingArc * 0.42);
+      v.slashMat.opacity = swingArc * 0.88;
     } else {
+      v.slashArc.visible = false;
       const hop = spd > 0.35 ? Math.abs(Math.sin(elapsed * 14 + i)) * 0.16 : Math.sin(elapsed * 3.2 + i) * 0.03;
       v.rig.position.y = hop;
       v.footL.position.z = spd > 0.35 ? 0.06 + Math.sin(elapsed * 14 + i) * 0.16 : 0.06;
@@ -1197,7 +1265,7 @@ function stepSimulation(dt, elapsed) {
   }
 }
 
-// ==================== RESPONSIVE CAMERA & 2D FEEDBACK OVERLAY ====================
+// ==================== RESPONSIVE CAMERA & COLLISION-RESOLVED 2D OVERLAY ====================
 let viewW = 390;
 let viewH = 844;
 
@@ -1230,10 +1298,10 @@ function projectToScreen(x, y, z) {
 function drawOverlay2D(dt, elapsed) {
   fxCtx.clearRect(0, 0, viewW, viewH);
 
-  // 0. Radial Golden Fiesta Speed-Lines Flash on Shatter / Counter-Smash / Frenzy!
+  // 0. Radial Golden Fiesta Speed-Lines Flash
   if (state.speedLines > 0.01) {
     fxCtx.save();
-    fxCtx.globalAlpha = Math.min(0.60, state.speedLines * 1.1);
+    fxCtx.globalAlpha = Math.min(0.58, state.speedLines * 1.1);
     const cx = viewW * 0.5;
     const cy = viewH * 0.48;
     const maxR = Math.hypot(viewW, viewH) * 0.62;
@@ -1266,43 +1334,61 @@ function drawOverlay2D(dt, elapsed) {
     fxCtx.restore();
   }
 
-  // 1. Live Rival Floating Score Badges + Piñata Crack HP Dots!
+  // 1. Collision-Resolved Rival Score Badges + Piñata Crack HP Pips (ZERO Label Overlap!)
   if (state.phase === 'playing') {
     const leader = getSortedPlayers()[0];
+    const badges = [];
+    fxCtx.font = '900 10.5px "Arial Rounded MT Bold", sans-serif';
     for (const p of players) {
       if (p.spec.isPlayer) continue;
-      const sp = projectToScreen(p.x, 1.98, p.z);
+      const sp = projectToScreen(p.x, 2.08, p.z);
       const tag = `${p === leader && p.score > 0 ? '♛ ' : ''}${p.spec.name} ${p.score}`;
+      const pw = fxCtx.measureText(tag).width + 14;
+      const bx = Math.max(pw * 0.5 + 6, Math.min(viewW - pw * 0.5 - 6, sp.x));
+      const by = Math.max(70, Math.min(viewH - 74, sp.y - 6));
+      badges.push({ p, tag, pw, bx, by });
+    }
+    // Separate any two overlapping rival badges vertically!
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < badges.length; i++) {
+        for (let j = i + 1; j < badges.length; j++) {
+          const a = badges[i];
+          const b = badges[j];
+          if (Math.abs(a.bx - b.bx) < (a.pw + b.pw) * 0.52 && Math.abs(a.by - b.by) < 21) {
+            const push = (21 - Math.abs(a.by - b.by)) * 0.55;
+            if (a.by <= b.by) { a.by -= push; b.by += push; }
+            else { a.by += push; b.by -= push; }
+          }
+        }
+      }
+    }
+    for (const b of badges) {
       fxCtx.save();
       fxCtx.font = '900 10.5px "Arial Rounded MT Bold", sans-serif';
-      const tw = fxCtx.measureText(tag).width;
-      const pw = tw + 14;
-      const bx = Math.max(pw * 0.5 + 6, Math.min(viewW - pw * 0.5 - 6, sp.x));
-      const by = Math.max(66, Math.min(viewH - 72, sp.y - 4));
-      fxCtx.fillStyle = 'rgba(56, 24, 20, 0.86)';
-      fxCtx.strokeStyle = p === leader && p.score > 0 ? '#ffe885' : p.spec.hex;
+      fxCtx.fillStyle = 'rgba(56, 24, 20, 0.88)';
+      fxCtx.strokeStyle = b.p === leader && b.p.score > 0 ? '#ffe885' : b.p.spec.hex;
       fxCtx.lineWidth = 1.6;
       fxCtx.beginPath();
-      fxCtx.roundRect(bx - pw * 0.5, by - 9, pw, 18, 9);
+      fxCtx.roundRect(b.bx - b.pw * 0.5, b.by - 9, b.pw, 18, 9);
       fxCtx.fill();
       fxCtx.stroke();
       fxCtx.fillStyle = '#fffaf0';
       fxCtx.textAlign = 'center';
       fxCtx.textBaseline = 'middle';
-      fxCtx.fillText(tag, bx, by + 0.5);
+      fxCtx.fillText(b.tag, b.bx, b.by + 0.5);
       fxCtx.restore();
     }
 
-    // Crisp Mini HP Pip Bar right above the Swinging Piñata so every player sees how close it is to SHATTERING!
+    // Crisp HP Pips right above the Swinging Piñata!
     if (pinata.visual && pinata.respawnTimer <= 0) {
-      const pp = projectToScreen(pinata.px, pinata.y + 1.25, ROPE_ANCHOR_Z + pinata.pz);
+      const pp = projectToScreen(pinata.px, pinata.y + 1.42, ROPE_ANCHOR_Z + pinata.pz);
       const n = pinata.maxHp;
       const gap = 12;
       const startX = pp.x - ((n - 1) * gap) * 0.5;
       fxCtx.save();
       for (let i = 0; i < n; i++) {
         fxCtx.beginPath();
-        fxCtx.arc(startX + i * gap, Math.max(78, pp.y), 4.5, 0, Math.PI * 2);
+        fxCtx.arc(startX + i * gap, Math.max(76, pp.y), 4.6, 0, Math.PI * 2);
         fxCtx.fillStyle = i < pinata.hp ? (pinata.hp === 1 ? '#ff4785' : '#ffe885') : 'rgba(56, 24, 20, 0.65)';
         fxCtx.fill();
         fxCtx.strokeStyle = '#381814';
@@ -1313,7 +1399,7 @@ function drawOverlay2D(dt, elapsed) {
     }
   }
 
-  // 2. Open-and-Play Animated Gloved Hand Pointing Right at the Swinging Rainbow Piñata!
+  // 2. Open-and-Play Animated Gloved Hand neatly offset lower-right of the Rainbow Burro Piñata!
   if (state.phase === 'ready' && pinata.visual) {
     const pt = projectToScreen(pinata.px, pinata.y - 0.15, ROPE_ANCHOR_Z + pinata.pz);
     const bob = Math.abs(Math.sin(elapsed * 4.5));
@@ -1321,11 +1407,11 @@ function drawOverlay2D(dt, elapsed) {
     fxCtx.save();
     fxCtx.beginPath();
     fxCtx.arc(pt.x, pt.y, 20 + (1 - bob) * 16, 0, Math.PI * 2);
-    fxCtx.strokeStyle = `rgba(255, 232, 133, ${0.40 + bob * 0.55})`;
+    fxCtx.strokeStyle = `rgba(255, 232, 133, ${0.42 + bob * 0.55})`;
     fxCtx.lineWidth = 3.2;
     fxCtx.stroke();
 
-    fxCtx.translate(pt.x + 36, pt.y + 34 - bob * 9);
+    fxCtx.translate(pt.x + 38, pt.y + 36 - bob * 9);
     fxCtx.scale(0.84, 0.84);
     fxCtx.rotate(-0.42);
     fxCtx.fillStyle = '#fffdf8';
@@ -1399,7 +1485,7 @@ function drawOverlay2D(dt, elapsed) {
 
     fxCtx.save();
     fxCtx.globalAlpha = Math.max(0, alpha);
-    fxCtx.font = p.big ? '900 20px "Arial Rounded MT Bold", "Arial Black", sans-serif' : '900 15px "Arial Rounded MT Bold", "Arial Black", sans-serif';
+    fxCtx.font = p.big ? '900 19.5px "Arial Rounded MT Bold", "Arial Black", sans-serif' : '900 15px "Arial Rounded MT Bold", "Arial Black", sans-serif';
     const halfW = fxCtx.measureText(p.text).width * 0.5 * sc + 14;
     const clampedX = Math.max(halfW, Math.min(viewW - halfW, p.x));
     fxCtx.translate(clampedX, p.y - u * 44);
