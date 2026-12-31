@@ -26,8 +26,8 @@ export const PLAYER_ROSTER = [
     batCol: 0x2980ff,
     hex: '#f5a638',
     ponchoKey: 'ponchoPico',
-    startPos: [1.55, -2.55],
-    facing: -0.45,
+    startPos: [1.65, -2.55],
+    facing: -0.48,
   },
   {
     id: 'luna',
@@ -40,7 +40,7 @@ export const PLAYER_ROSTER = [
     batCol: 0x9b5de5,
     hex: '#a66eff',
     ponchoKey: 'ponchoLuna',
-    startPos: [-2.65, -0.55],
+    startPos: [-2.68, -0.55],
     facing: Math.PI * 0.42,
   },
   {
@@ -54,12 +54,12 @@ export const PLAYER_ROSTER = [
     batCol: 0x1ec9b6,
     hex: '#1ec9b6',
     ponchoKey: 'ponchoChico',
-    startPos: [2.68, 0.45],
+    startPos: [2.72, 0.48],
     facing: -Math.PI * 0.56,
   },
 ];
 
-// Solid Outward-Normal LatheGeometry Woven Straw Fiesta Sombrero (bottom-to-top winding so crown dome is 100% solid!)
+// Solid Outward-Normal LatheGeometry Woven Straw Fiesta Sombrero (100% solid crown dome!)
 function makeSombreroGeo() {
   const pts = [
     new THREE.Vector2(0.24, 0.0),
@@ -79,7 +79,7 @@ function makeSombreroGeo() {
 }
 
 // 5-Point Extruded Golden Fiesta Star Coin
-function makeStarGeo(outerR = 0.28, innerR = 0.13, depth = 0.09) {
+function makeStarGeo(outerR = 0.34, innerR = 0.15, depth = 0.10) {
   const s = new THREE.Shape();
   for (let i = 0; i <= 10; i++) {
     const a = (i / 10) * Math.PI * 2 - Math.PI * 0.5;
@@ -92,8 +92,8 @@ function makeStarGeo(outerR = 0.28, innerR = 0.13, depth = 0.09) {
     depth,
     bevelEnabled: true,
     bevelSegments: 2,
-    bevelSize: 0.025,
-    bevelThickness: 0.025,
+    bevelSize: 0.028,
+    bevelThickness: 0.028,
   });
   geo.center();
   geo.computeVertexNormals();
@@ -102,10 +102,11 @@ function makeStarGeo(outerR = 0.28, innerR = 0.13, depth = 0.09) {
 
 export function createFiestaModels(tex) {
   const sombreroGeo = makeSombreroGeo();
-  const starCoinGeo = makeStarGeo(0.29, 0.13, 0.085);
+  const starCoinGeo = makeStarGeo(0.34, 0.15, 0.10);
 
   const mEye = new THREE.MeshPhysicalMaterial({ color: 0x1a131c, roughness: 0.05, clearcoat: 1.0 });
   const mWhite = new THREE.MeshPhysicalMaterial({ color: 0xf8f3ea, roughness: 0.30, clearcoat: 0.30 });
+  const mPinkInner = new THREE.MeshStandardMaterial({ color: 0xf59eb0, roughness: 0.65 });
   const mBlush = new THREE.MeshStandardMaterial({ color: 0xff7b95, roughness: 0.70 });
   const mMouth = new THREE.MeshStandardMaterial({ color: 0xd64550, roughness: 0.40 });
   const mStraw = new THREE.MeshStandardMaterial({ color: 0xebca78, roughness: 0.72 });
@@ -118,7 +119,7 @@ export function createFiestaModels(tex) {
     metalness: 0.60,
     roughness: 0.16,
   });
-  const mCrackGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.4, 0.5) });
+  const mCrackGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.75, 1.45, 0.50) });
   const mDizzyStar = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.38, 0.48) });
   const mCactus = new THREE.MeshPhysicalMaterial({ color: 0x2ea64c, roughness: 0.45, clearcoat: 0.22 });
   const mFuseGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.85, 0.42, 0.18) });
@@ -139,7 +140,7 @@ export function createFiestaModels(tex) {
     });
   }
 
-  // ==================== 1. 3 SCULPTED MULTI-PART 3D PIÑATAS (BURRO, T-REX, ROYAL GOLDEN STAR!) ====================
+  // ==================== 1. 3 HERO SCULPTED MULTI-PART 3D PIÑATAS (25% CHUNKIER & MORE EXPRESSIVE!) ====================
   function buildPinata(tier) {
     const g = new THREE.Group();
     const isGold = tier === 'star';
@@ -147,114 +148,154 @@ export function createFiestaModels(tex) {
       map: tier === 'burro' ? tex.fringeBurro : tier === 'rex' ? tex.fringeRex : tex.fringeGold,
       emissive: isGold ? 0xb87000 : 0x000000,
       emissiveIntensity: isGold ? 0.42 : 0,
-      roughness: isGold ? 0.26 : 0.66,
+      roughness: isGold ? 0.26 : 0.64,
       metalness: isGold ? 0.52 : 0.04,
     });
 
-    // Top braided hanging ring (exact anchor where the pergola rope attaches!)
-    const hangRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.036, 8, 16), mGold);
-    hangRing.position.y = tier === 'star' ? 1.12 : 1.05;
+    const hangRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.040, 8, 16), mGold);
+    hangRing.position.y = tier === 'star' ? 1.24 : 1.18;
     g.add(hangRing);
 
     if (tier === 'burro') {
-      // Iconic Rainbow Mexican Fiesta Donkey Piñata!
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.64, 12, 18), mPaper);
+      // Hero Rainbow Fiesta Burro Piñata + Embroidered Saddle Blanket + Glossy Hooves + Paper Ribbons!
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.52, 0.72, 12, 18), mPaper);
       torso.rotation.z = Math.PI * 0.5;
-      torso.position.y = 0.06;
+      torso.position.y = 0.08;
       torso.castShadow = true;
       g.add(torso);
 
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.56, 14), mPaper);
-      neck.position.set(0.44, 0.44, 0);
+      // Decorative woven fiesta saddle blanket draped over back
+      const saddle = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.46, 18, 1, true, -1.2, 2.4), new THREE.MeshStandardMaterial({ map: tex.serapeRug, side: THREE.DoubleSide, roughness: 0.6 }));
+      saddle.rotation.z = Math.PI * 0.5;
+      saddle.position.y = 0.10;
+      g.add(saddle);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.62, 14), mPaper);
+      neck.position.set(0.48, 0.48, 0);
       neck.rotation.z = -0.35;
       neck.castShadow = true;
       g.add(neck);
 
-      const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.34, 10, 14), mPaper);
-      head.rotation.z = Math.PI * 0.5 - 0.18;
-      head.position.set(0.68, 0.72, 0);
+      // Colorful neck collar ruff
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.065, 8, 18), mGold);
+      collar.position.set(0.44, 0.34, 0);
+      collar.rotation.set(Math.PI * 0.5, 0, -0.35);
+      g.add(collar);
+
+      const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.38, 10, 14), mPaper);
+      head.rotation.z = Math.PI * 0.5 - 0.16;
+      head.position.set(0.74, 0.80, 0);
       head.castShadow = true;
       g.add(head);
 
-      // Tall joyful burro ears
-      for (const sz of [-0.14, 0.14]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.46, 10), mPaper);
-        ear.position.set(0.54, 1.05, sz);
+      // Cute pink snout tip
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), mPinkInner);
+      muzzle.scale.set(0.75, 0.92, 1.05);
+      muzzle.position.set(0.98, 0.76, 0);
+      g.add(muzzle);
+
+      for (const sz of [-0.15, 0.15]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.52, 10), mPaper);
+        ear.position.set(0.58, 1.16, sz);
         ear.rotation.set(sz * 1.4, 0, 0.25);
         g.add(ear);
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), mEye);
-        eye.position.set(0.76, 0.80, sz * 1.48);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), mEye);
+        eye.position.set(0.82, 0.88, sz * 1.56);
         g.add(eye);
-        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), mWhite);
-        glint.position.set(0.80, 0.82, sz * 1.56);
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), mWhite);
+        glint.position.set(0.86, 0.90, sz * 1.65);
         g.add(glint);
       }
 
-      // 4 Stubby fringed fiesta legs
-      for (const [lx, lz] of [[-0.30, -0.22], [-0.30, 0.22], [0.28, -0.22], [0.28, 0.22]]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.10, 0.48, 10), mPaper);
-        leg.position.set(lx, -0.44, lz);
+      // 4 Fringed legs with cute dark hooves
+      for (const [lx, lz] of [[-0.34, -0.24], [-0.34, 0.24], [0.32, -0.24], [0.32, 0.24]]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.52, 10), mPaper);
+        leg.position.set(lx, -0.46, lz);
         leg.castShadow = true;
         g.add(leg);
+        const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.125, 0.12, 10), mEye);
+        hoof.position.set(lx, -0.74, lz);
+        g.add(hoof);
       }
 
-      // Colorful tissue-paper mane & tail tassel
       for (let i = 0; i < 4; i++) {
-        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 6), candyMats[i % candyMats.length]);
-        tuft.position.set(0.32 + i * 0.08, 0.62 + i * 0.09, 0);
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.28, 6), candyMats[i % candyMats.length]);
+        tuft.position.set(0.36 + i * 0.09, 0.68 + i * 0.10, 0);
         tuft.rotation.z = 0.7;
         g.add(tuft);
       }
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.44, 8), candyMats[0]);
-      tail.position.set(-0.78, -0.05, 0);
-      tail.rotation.z = 0.95;
-      g.add(tail);
+      // 3 Fluttering colorful paper ribbons streaming off the tail!
+      for (let r = 0; r < 3; r++) {
+        const rib = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.54, 6), candyMats[r]);
+        rib.position.set(-0.90, -0.05 - r * 0.10, (r - 1) * 0.12);
+        rib.rotation.z = 1.05 + r * 0.14;
+        g.add(rib);
+      }
     } else if (tier === 'rex') {
-      // Chunky Turquoise Party T-Rex Piñata with Golden Dorsal Plates!
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 16), mPaper);
-      body.scale.set(1.18, 1.05, 0.92);
-      body.position.y = 0.06;
+      // Hero Turquoise Party T-Rex Piñata + Red Fiesta Party Hat + Zigzag White Smile + Dorsal Plates!
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.64, 20, 16), mPaper);
+      body.scale.set(1.22, 1.08, 0.94);
+      body.position.y = 0.08;
       body.castShadow = true;
       g.add(body);
 
-      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.48), mPaper);
-      snout.position.set(0.58, 0.56, 0);
-      snout.rotation.z = -0.10;
+      const snout = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.48, 0.54), mPaper);
+      snout.position.set(0.66, 0.62, 0);
+      snout.rotation.z = -0.08;
       snout.castShadow = true;
       g.add(snout);
 
-      for (const sz of [-0.25, 0.25]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), mEye);
-        eye.position.set(0.56, 0.68, sz);
-        g.add(eye);
-        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), mWhite);
-        glint.position.set(0.60, 0.70, sz * 1.08);
-        g.add(glint);
+      // Cute zigzag cartoon teeth grin!
+      for (let i = -2; i <= 2; i++) {
+        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.12, 4), mWhite);
+        tooth.position.set(0.78 + i * 0.08, 0.36, i % 2 === 0 ? 0.25 : -0.25);
+        tooth.rotation.x = Math.PI;
+        g.add(tooth);
       }
 
-      // Golden jagged fiesta dorsal crest plates
+      // Adorable Red Fiesta Party Hat with Golden Pom-Pom on T-Rex's head!
+      const pHat = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.52, 12), candyMats[0]);
+      pHat.position.set(0.54, 1.12, 0);
+      pHat.rotation.z = -0.18;
+      g.add(pHat);
+      const pPom = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), mGoldGlow);
+      pPom.position.set(0.59, 1.38, 0);
+      g.add(pPom);
+
+      for (const sz of [-0.28, 0.28]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), mEye);
+        eye.position.set(0.62, 0.76, sz);
+        g.add(eye);
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5), mWhite);
+        glint.position.set(0.66, 0.78, sz * 1.08);
+        g.add(glint);
+        // Tiny waving T-Rex arms!
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.20, 6, 8), mPaper);
+        arm.position.set(0.56, 0.14, sz * 1.35);
+        arm.rotation.z = -0.75;
+        g.add(arm);
+      }
+
       for (let i = 0; i < 5; i++) {
-        const a = -0.3 + i * 0.42;
-        const plate = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 6), candyMats[i % candyMats.length]);
-        plate.position.set(0.32 - i * 0.26, 0.78 - i * 0.14, 0);
-        plate.rotation.z = a;
+        const plate = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.30, 6), candyMats[i % candyMats.length]);
+        plate.position.set(0.32 - i * 0.28, 0.86 - i * 0.14, 0);
+        plate.rotation.z = -0.25 + i * 0.40;
         g.add(plate);
       }
 
-      // Swishing Dino Tail + Stompy Feet
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 12), mPaper);
-      tail.position.set(-0.78, -0.05, 0);
-      tail.rotation.z = Math.PI * 0.5 + 0.22;
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.96, 12), mPaper);
+      tail.position.set(-0.88, -0.04, 0);
+      tail.rotation.z = Math.PI * 0.5 + 0.20;
       tail.castShadow = true;
       g.add(tail);
-      for (const sz of [-0.24, 0.24]) {
-        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.44, 10), mPaper);
-        foot.position.set(0.08, -0.50, sz);
+      for (const sz of [-0.26, 0.26]) {
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.20, 0.48, 10), mPaper);
+        foot.position.set(0.08, -0.56, sz);
         g.add(foot);
       }
     } else {
-      // ROYAL 7-POINTED GOLDEN MEXICAN FIESTA STAR PIÑATA (HDR GLOWING FINALE JACKPOT!!)
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.54, 20, 16), mGoldGlow);
+      // ROYAL 7-POINTED GOLDEN MEXICAN FIESTA STAR PIÑATA + MULTI-RIBBON STREAMERS + GLOWING HALO!
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 16), mGoldGlow);
       core.castShadow = true;
       g.add(core);
       const dirs = [
@@ -263,34 +304,32 @@ export function createFiestaModels(tex) {
       ];
       dirs.forEach(([dx, dy, dz], idx) => {
         const v = new THREE.Vector3(dx, dy, dz).normalize();
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.78, 12), idx % 2 === 0 ? mPaper : mGoldGlow);
-        cone.position.copy(v).multiplyScalar(0.68);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.29, 0.88, 12), idx % 2 === 0 ? mPaper : mGoldGlow);
+        cone.position.copy(v).multiplyScalar(0.76);
         cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v);
         cone.castShadow = true;
         g.add(cone);
-        // Fluttering colorful paper streamer tip on each star spike!
-        const streamer = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.34, 6), candyMats[idx % candyMats.length]);
-        streamer.position.copy(v).multiplyScalar(1.12);
+        const streamer = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.44, 6), candyMats[idx % candyMats.length]);
+        streamer.position.copy(v).multiplyScalar(1.26);
         streamer.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), v);
         g.add(streamer);
       });
     }
 
-    // Glowing Inner Candy Crack Bands (hidden while intact, blaze bright HDR gold as Piñata nears SHATTER!)
-    const crackRing = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.048, 8, 24), mCrackGlow);
+    const crackRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.052, 8, 24), mCrackGlow);
     crackRing.rotation.x = Math.PI * 0.5;
     crackRing.visible = false;
     g.add(crackRing);
 
-    const crackRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.042, 8, 24), mCrackGlow);
+    const crackRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.046, 8, 24), mCrackGlow);
     crackRing2.rotation.z = 0.65;
     crackRing2.visible = false;
     g.add(crackRing2);
 
-    return { group: g, crackRing, crackRing2, topOffsetY: tier === 'star' ? 1.12 : 1.05 };
+    return { group: g, crackRing, crackRing2, topOffsetY: tier === 'star' ? 1.24 : 1.18 };
   }
 
-  // ==================== 2. 4 PIXAR-TOY FIESTA PARTY ANIMALS + SOMBREROS + CANDY BASKETS + FOAM BATS ====================
+  // ==================== 2. 4 PIXAR-TOY FIESTA PARTY ANIMALS + 3D CURVED BAT SLASH ARCS! ====================
   function buildPlayer(spec) {
     const root = new THREE.Group();
     const mBody = plushMat(spec.bodyCol);
@@ -306,9 +345,8 @@ export function createFiestaModels(tex) {
     sh.position.y = 0.025;
     root.add(sh);
 
-    // Golden Bat Frenzy Aura Ring around CAPY's feet (blazes bright gold during Frenzy!)
     const frenzyAura = new THREE.Mesh(
-      new THREE.RingGeometry(0.66, 0.92, 28),
+      new THREE.RingGeometry(0.68, 0.94, 28),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.38, 0.42), transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
     );
     frenzyAura.rotation.x = -Math.PI * 0.5;
@@ -316,10 +354,24 @@ export function createFiestaModels(tex) {
     frenzyAura.visible = false;
     root.add(frenzyAura);
 
+    // Crisp 3D Curved Smash-Bros Bat Slash Ribbon Arc (flashes cleanly around character on every swing!)
+    const slashMat = new THREE.MeshBasicMaterial({
+      color: spec.isPlayer ? new THREE.Color(1.65, 1.32, 0.45) : new THREE.Color(spec.batCol),
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const slashArc = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.52, 20, 1, -0.4, Math.PI * 1.15), slashMat);
+    slashArc.rotation.x = -Math.PI * 0.5;
+    slashArc.position.set(0, 1.18, 0.38);
+    slashArc.visible = false;
+    root.add(slashArc);
+
     const rig = new THREE.Group();
     root.add(rig);
 
-    // Chubby Animated Feet
     const footL = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), mEar);
     footL.scale.set(1.0, 0.65, 1.35);
     footL.position.set(-0.22, 0.10, 0.06);
@@ -329,7 +381,6 @@ export function createFiestaModels(tex) {
     footR.position.set(0.22, 0.10, 0.06);
     rig.add(footR);
 
-    // Woven Fiesta Striped Poncho Cone-Mantle Torso!
     const poncho = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.56, 0.56, 20), mPoncho);
     poncho.position.y = 0.44;
     poncho.castShadow = true;
@@ -340,29 +391,35 @@ export function createFiestaModels(tex) {
     collar.position.y = 0.72;
     rig.add(collar);
 
-    // Woven Candy Basket Strapped on the Back (visibly fills with colorful 3D candies as player scores!!)
+    // Woven Fiesta Candy Basket Strapped on the Back (visibly fills with candies & a giant peeking lollipop!)
     const basket = new THREE.Group();
-    basket.position.set(0, 0.46, -0.46);
-    const bCup = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.19, 0.34, 14), mBasket);
+    basket.position.set(0, 0.48, -0.48);
+    const bCup = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.21, 0.38, 14), mBasket);
     bCup.castShadow = true;
     basket.add(bCup);
-    const bRim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.032, 6, 14), mGold);
+    const bRim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.036, 6, 14), mGold);
     bRim.rotation.x = Math.PI * 0.5;
-    bRim.position.y = 0.17;
+    bRim.position.y = 0.19;
     basket.add(bRim);
     const basketCandies = [];
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 9; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const r = i < 4 ? 0.10 : 0.14;
-      const cBall = new THREE.Mesh(new THREE.SphereGeometry(0.082, 8, 6), candyMats[i % candyMats.length]);
-      cBall.position.set(Math.cos(a) * r, 0.17 + Math.floor(i / 4) * 0.09, Math.sin(a) * r);
+      const r = i < 4 ? 0.11 : 0.15;
+      const cBall = i === 8
+        ? new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 14), mLollipopFace)
+        : new THREE.Mesh(new THREE.SphereGeometry(0.092, 8, 6), candyMats[i % candyMats.length]);
+      if (i === 8) {
+        cBall.rotation.x = Math.PI * 0.5;
+        cBall.position.set(0.08, 0.36, -0.02);
+      } else {
+        cBall.position.set(Math.cos(a) * r, 0.18 + Math.floor(i / 4) * 0.10, Math.sin(a) * r);
+      }
       cBall.visible = false;
       basket.add(cBall);
       basketCandies.push(cBall);
     }
     rig.add(basket);
 
-    // Expressive Sculpted Animal Head
     const head = new THREE.Group();
     head.position.set(0, 1.02, 0.02);
     rig.add(head);
@@ -389,14 +446,12 @@ export function createFiestaModels(tex) {
       head.add(cheek);
     }
 
-    // Species-Specific Cute Ears / Frills + Festive Headwear!
     if (spec.species === 'capy') {
       for (const sx of [-1, 1]) {
         const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), mEar);
         ear.position.set(sx * 0.34, 0.30, -0.05);
         head.add(ear);
       }
-      // Iconic Woven Fiesta Straw Sombrero with Colorful Pom-Poms on CAPY (YOU)!
       const hat = new THREE.Group();
       hat.position.y = 0.34;
       hat.rotation.x = -0.08;
@@ -420,6 +475,10 @@ export function createFiestaModels(tex) {
         ear.position.set(sx * 0.30, 0.38, 0);
         ear.rotation.z = -sx * 0.28;
         head.add(ear);
+        const iEar = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 8), mPinkInner);
+        iEar.position.set(sx * 0.30, 0.36, 0.06);
+        iEar.rotation.z = -sx * 0.28;
+        head.add(iEar);
       }
       const miniHat = new THREE.Group();
       const mhMesh = new THREE.Mesh(sombreroGeo, mStraw);
@@ -438,8 +497,11 @@ export function createFiestaModels(tex) {
         ear.position.set(sx * 0.20, 0.56, -0.02);
         ear.rotation.z = -sx * 0.16;
         head.add(ear);
+        const iEar = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.22, 6, 8), mPinkInner);
+        iEar.position.set(sx * 0.20, 0.55, 0.055);
+        iEar.rotation.z = -sx * 0.16;
+        head.add(iEar);
       }
-      // Colorful Marigold Flower Crown on LUNA Bunny!
       for (let i = 0; i < 7; i++) {
         const a = (i / 7) * Math.PI * 2;
         const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), candyMats[i % candyMats.length]);
@@ -447,7 +509,6 @@ export function createFiestaModels(tex) {
         head.add(fl);
       }
     } else {
-      // Adorable Pink Axolotl External Gill Frills on CHICO!
       for (const sx of [-1, 1]) {
         for (let k = -1; k <= 1; k++) {
           const gill = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.18, 6, 8), mEar);
@@ -483,13 +544,11 @@ export function createFiestaModels(tex) {
     happyMouth.visible = false;
     head.add(happyMouth);
 
-    // Chubby Paws
     const pawL = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.20, 8, 10), mBody);
     pawL.position.set(-0.48, 0.52, 0.14);
     pawL.rotation.z = -0.5;
     rig.add(pawL);
 
-    // Articulated Bat Arm & Striped Foam Fiesta Bat (cleanly pivoted OUTSIDE right shoulder — ZERO body/head clipping!)
     const batPivot = new THREE.Group();
     batPivot.position.set(0.50, 0.58, 0.14);
     rig.add(batPivot);
@@ -499,18 +558,17 @@ export function createFiestaModels(tex) {
     batPivot.add(pawR);
 
     const batMat = new THREE.MeshPhysicalMaterial({ color: spec.batCol, roughness: 0.26, clearcoat: 0.72 });
-    const batMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.055, 1.05, 12), batMat);
-    batMesh.position.set(0.08, 0.52, 0.12);
+    const batMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.058, 1.12, 12), batMat);
+    batMesh.position.set(0.08, 0.54, 0.12);
     batMesh.rotation.x = 0.35;
     batMesh.castShadow = true;
     batPivot.add(batMesh);
 
-    const batBand = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.095, 0.18, 12), mGold);
-    batBand.position.set(0.08, 0.70, 0.18);
+    const batBand = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.098, 0.18, 12), mGold);
+    batBand.position.set(0.08, 0.74, 0.18);
     batBand.rotation.x = 0.35;
     batPivot.add(batBand);
 
-    // Orbiting 3D Cartoon Dizzy Stars (when bonked by Piñata or rival!)
     const dizzyRing = new THREE.Group();
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2;
@@ -522,7 +580,6 @@ export function createFiestaModels(tex) {
     dizzyRing.visible = false;
     head.add(dizzyRing);
 
-    // Golden Victory Crown
     const crown = new THREE.Group();
     const cBand = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.23, 0.18, 14), mGoldGlow);
     crown.add(cBand);
@@ -547,7 +604,10 @@ export function createFiestaModels(tex) {
       batMesh,
       batMat,
       batGoldMat: mGoldGlow,
+      slashArc,
+      slashMat,
       frenzyAura,
+      basket,
       basketCandies,
       happyMouth,
       dizzyRing,
@@ -555,80 +615,79 @@ export function createFiestaModels(tex) {
     };
   }
 
-  // ==================== 3. BOUNCING 3D FIESTA TREATS & PRICKLY CACTUS BOMB ====================
+  // ==================== 3. CHUNKY GLOSSY 3D BOUNCING TREATS & PRICKLY CACTUS BOMB ====================
   function buildTreat(kind) {
     const g = new THREE.Group();
-    let radius = 0.34;
-    let pts = 35;
-    let frenzyGain = 8;
+    let radius = 0.38;
+    let pts = 25;
+    let frenzyGain = 6;
     let isHazard = false;
 
     if (kind === 'candy') {
       const mat = candyMats[Math.floor(Math.random() * candyMats.length)];
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 10), mat);
-      core.scale.set(1.22, 0.88, 0.88);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), mat);
+      core.scale.set(1.24, 0.88, 0.88);
       core.castShadow = true;
       g.add(core);
       for (const sx of [-1, 1]) {
-        const foil = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 8), mat);
-        foil.position.x = sx * 0.27;
+        const foil = new THREE.Mesh(new THREE.ConeGeometry(0.165, 0.26, 8), mat);
+        foil.position.x = sx * 0.32;
         foil.rotation.z = sx * Math.PI * 0.5;
         g.add(foil);
       }
-      const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.032, 6, 14), mWhite);
+      const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.038, 6, 14), mWhite);
       stripe.rotation.y = Math.PI * 0.5;
       g.add(stripe);
-      radius = 0.34;
-      pts = 35;
-      frenzyGain = 7;
+      radius = 0.38;
+      pts = 25;
+      frenzyGain = 6;
     } else if (kind === 'lollipop') {
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.11, 20), mLollipopFace);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.13, 22), mLollipopFace);
       disc.rotation.x = Math.PI * 0.5;
-      disc.position.y = 0.32;
+      disc.position.y = 0.38;
       disc.castShadow = true;
       g.add(disc);
-      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.44, 8), mStick);
-      stick.position.y = 0.02;
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.48, 8), mStick);
+      stick.position.y = 0.04;
       g.add(stick);
-      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.025, 6, 12), candyMats[0]);
-      bow.position.y = 0.08;
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.028, 6, 12), candyMats[0]);
+      bow.position.y = 0.10;
       g.add(bow);
-      radius = 0.42;
-      pts = 110;
-      frenzyGain = 16;
+      radius = 0.46;
+      pts = 85;
+      frenzyGain = 14;
     } else if (kind === 'star') {
       const st = new THREE.Mesh(starCoinGeo, mGoldGlow);
-      st.position.y = 0.22;
+      st.position.y = 0.26;
       st.castShadow = true;
       g.add(st);
       const halo = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.15, 1.15),
-        new THREE.MeshBasicMaterial({ map: tex.goldHalo, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.PlaneGeometry(1.30, 1.30),
+        new THREE.MeshBasicMaterial({ map: tex.goldHalo, transparent: true, opacity: 0.80, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       halo.rotation.x = -Math.PI * 0.5;
       halo.position.y = 0.03;
       g.add(halo);
-      radius = 0.42;
-      pts = 140;
-      frenzyGain = 26;
+      radius = 0.46;
+      pts = 120;
+      frenzyGain = 22;
     } else {
-      // Mischievous Prickly-Pear Cactus Bomb (WHACK with your bat to launch at rivals, or avoid!)
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), mCactus);
-      orb.position.y = 0.28;
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), mCactus);
+      orb.position.y = 0.32;
       orb.castShadow = true;
       g.add(orb);
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.16, 5), mStraw);
-        sp.position.set(Math.cos(a) * 0.29, 0.28 + (i % 2 === 0 ? 0.07 : -0.04), Math.sin(a) * 0.29);
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.18, 5), mStraw);
+        sp.position.set(Math.cos(a) * 0.33, 0.32 + (i % 2 === 0 ? 0.08 : -0.04), Math.sin(a) * 0.33);
         sp.rotation.z = -Math.cos(a) * 1.4;
         sp.rotation.x = Math.sin(a) * 1.4;
         g.add(sp);
       }
-      const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), mFuseGlow);
-      fuse.position.y = 0.62;
+      const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), mFuseGlow);
+      fuse.position.y = 0.70;
       g.add(fuse);
-      radius = 0.38;
+      radius = 0.42;
       pts = -45;
       frenzyGain = 0;
       isHazard = true;
