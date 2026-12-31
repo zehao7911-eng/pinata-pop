@@ -1,0 +1,398 @@
+:root {
+  --adobe: #381814;
+  --magenta: #e62e6b;
+  --magenta-deep: #9e1546;
+  --gold: #f5c956;
+  --gold-bright: #ffe885;
+  --turquoise: #1ec9b6;
+  --cream: #fffaf0;
+  --font-display: 'Arial Rounded MT Bold', 'Trebuchet MS', 'Arial Black', system-ui, sans-serif;
+  --font-ui: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #361712;
+  font-family: var(--font-ui);
+  color: var(--cream);
+  touch-action: none;
+}
+
+#game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#gl-canvas,
+#fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#fx-canvas {
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* ==================== TOP TERRACOTTA & GOLD FIESTA HUD ==================== */
+#hud-top {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  right: 10px;
+  z-index: 12;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#left-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.frenzy-wrap {
+  width: 98px;
+  padding: 2px;
+  border-radius: 99px;
+  background: rgba(56, 24, 20, 0.92);
+  border: 1.5px solid rgba(245, 201, 86, 0.78);
+}
+
+.frenzy-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+#frenzy-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #1ec9b6, #ffe885, #ff4b7b);
+  transition: width 0.12s ease;
+}
+
+.fiesta-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: rgba(56, 24, 20, 0.93);
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 244, 210, 0.25);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--cream);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.15s ease;
+}
+
+#score-pill.pop {
+  transform: scale(1.14);
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 16px rgba(255, 232, 133, 0.58), 0 4px 12px rgba(0, 0, 0, 0.36);
+}
+
+.candy-ico {
+  font-size: 15px;
+}
+
+.rank-chip {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--gold);
+  color: var(--adobe);
+}
+
+.center-pill {
+  padding: 7px 14px;
+}
+
+#phase-tag {
+  color: var(--gold-bright);
+  letter-spacing: 0.5px;
+}
+
+.pill-sep {
+  opacity: 0.45;
+}
+
+#timer-pill.urgent {
+  background: rgba(230, 46, 107, 0.95);
+  border-color: var(--gold-bright);
+  animation: pulsePill 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes pulsePill {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+.fiesta-circle-btn {
+  pointer-events: auto;
+  cursor: pointer;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(56, 24, 20, 0.93);
+  color: var(--cream);
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+  display: grid;
+  place-items: center;
+  outline: none;
+  transition: transform 0.08s ease;
+}
+
+.fiesta-circle-btn:active {
+  transform: scale(0.92);
+}
+
+/* ==================== CONTEXTUAL BOTTOM FIESTA BANNER ==================== */
+#bottom-banner {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+  transform: translateX(-50%) scale(1);
+  z-index: 13;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px 6px 8px;
+  border-radius: 99px;
+  background: rgba(56, 24, 20, 0.95);
+  border: 2.5px solid var(--gold);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--gold-bright);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#bottom-banner.hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(12px) scale(0.85);
+}
+
+.banner-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--magenta);
+  border: 2px solid var(--gold);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+/* ==================== 4-PLAYER FIESTA CHAMPION PODIUM ==================== */
+#result-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding: 0 12px;
+  pointer-events: none;
+  transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#result-panel.hidden {
+  opacity: 0;
+  transform: translateY(36px);
+  visibility: hidden;
+  pointer-events: none !important;
+}
+
+#result-panel.hidden .podium-card {
+  pointer-events: none !important;
+}
+
+.podium-card {
+  pointer-events: auto;
+  width: min(358px, 100%);
+  background: rgba(52, 20, 18, 0.96);
+  border: 3px solid var(--gold);
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 244, 210, 0.24);
+  padding: 14px 14px 13px;
+}
+
+.podium-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.podium-rank {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #ffe98a 0%, var(--gold) 100%);
+  color: var(--adobe);
+  border: 2.5px solid var(--cream);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.podium-kicker {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  color: var(--gold-bright);
+}
+
+#res-headline {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.08;
+  color: var(--cream);
+}
+
+.standings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.standing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 11px;
+  background: rgba(255, 250, 240, 0.09);
+  border: 1.5px solid rgba(245, 201, 86, 0.26);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.standing-row.is-me {
+  background: rgba(30, 201, 182, 0.22);
+  border-color: var(--gold-bright);
+}
+
+.standing-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.standing-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cream);
+}
+
+.standing-pts {
+  color: var(--gold-bright);
+}
+
+.fiesta-cta {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 2.5px solid var(--gold-bright);
+  background: linear-gradient(180deg, #ff4785 0%, var(--magenta) 58%, var(--magenta-deep) 100%);
+  color: var(--cream);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.36), inset 0 2px 0 rgba(255, 255, 255, 0.30);
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.08s ease;
+}
+
+.fiesta-cta:active {
+  transform: scale(0.97);
+}
+
+/* ==================== COMPACT 360x640 MOBILE PORTRAIT ==================== */
+@media (max-width: 375px), (max-height: 670px) {
+  .fiesta-pill {
+    padding: 5px 9px;
+    font-size: 12.5px;
+  }
+  .center-pill {
+    padding: 6px 11px;
+  }
+  .fiesta-circle-btn {
+    width: 35px;
+    height: 35px;
+  }
+  #bottom-banner {
+    font-size: 13.5px;
+    bottom: 11px;
+  }
+  .podium-card {
+    padding: 11px 11px 10px;
+  }
+  .podium-rank {
+    width: 46px;
+    height: 46px;
+    font-size: 18px;
+  }
+  #res-headline {
+    font-size: 17.5px;
+  }
+  .standing-row {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .fiesta-cta {
+    padding: 9px 12px;
+    font-size: 17px;
+  }
+}
